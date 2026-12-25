@@ -1,0 +1,66 @@
+Mundie
+What this is
+Mundie is a social media platform for students and creators. The name means "of your world" or "your world welcomed." It launches with Ghanaian universities first, then senior high schools later. The long-term vision is an all-in-one platform, but we start with one core loop and add features only after it works.
+Core loop: a student posts something from their world, classmates react or comment, the poster gets notified, and they come back.
+Vocabulary
+Users are called Mundians (singular: Mundian).
+Verified creators are Mundian Creators.
+The relationship model is followers (like Instagram/TikTok), not friends.
+The like action is called a "love" in UI copy. It uses the Mundie logo icon instead of a heart. Use a plain placeholder icon until the final SVGs are added.
+Tech stack
+Web first, mobile (React Native + Expo) later. The API must be reusable by mobile.
+Next.js (App Router) with TypeScript
+Tailwind CSS and shadcn/ui
+PostgreSQL with Prisma (or Drizzle)
+Redis only when needed (feed cache, rate limiting). Not at the start.
+Media storage: Cloudflare R2 or S3-compatible. Never store uploads on local disk because Railway containers are ephemeral.
+Hosting: Railway (web app, Postgres, later Redis)
+Architecture rules
+Build a modular monolith. Do not use microservices.
+Keep modules separated in code: auth, profiles, graph (follows), posts, media, feed, reactions, comments, notifications, safety.
+Each module owns its own routes, services, and tables.
+Keep business logic out of UI components so the same API serves the mobile app later.
+Keep design tokens (colors, spacing, logo variants) in one shared place.
+Auth requirements
+Sign up and log in with a mobile number or email, plus a password.
+Collect both email and phone where possible.
+Do NOT build email verification, SMS verification, or password reset by email/SMS yet.
+Add email_verified and phone_verified boolean fields (default false) and put verification behind feature flags.
+Build an admin action to reset a user's password manually.
+Later integrations: Brevo for email, Nedhub Ghana for SMS. Design so they can be plugged in without migrating data.
+Add rate limiting on sign-up and login.
+Hash passwords with argon2 or bcrypt.
+Build order (MVP)
+Work through these in order. Finish and deploy each before starting the next.
+Setup: Next.js, TypeScript, Tailwind, shadcn/ui, Postgres on Railway, migrations, design tokens, deploy an empty app.
+Auth: sign up, log in, log out, sessions, verification fields and flags, admin password reset.
+Profiles and universities: display name, @username, avatar, bio, university. Seed a list of Ghanaian universities. Profile page with post and follower counts.
+Posting: text and image posts. Compress images on upload. Store in R2/S3.
+Follow system: follow/unfollow, followers and following lists, "people at your university" suggestions.
+Feed: chronological feed of followed users, plus a campus feed for the user's university. Skeleton loaders and infinite scroll.
+Love and comments: love button (placeholder icon first), comments with at most one level of replies.
+Notifications: in-app for follows, loves, and comments.
+Safety: report post, report user, block, and a simple admin review page.
+Do NOT build yet
+Direct messages, video, stories, groups, creator monetization, SMS/email verification, advanced search, the mobile app, and microservices.
+Data model (starting point)
+users, profiles, universities, follows, posts, media, comments, reactions, notifications, reports, blocks.
+Keep the social graph in PostgreSQL. Index follows on (follower_id) and (following_id).
+UI and design direction
+Very modern, clean, fast. Near-black and off-white base with one strong brand accent (orange).
+Rounded cards, generous spacing, subtle motion only on interactions.
+Dark mode from launch.
+Mobile-first responsive layout, since most students use phones.
+Lightweight pages and compressed images because mobile data is expensive in Ghana.
+Accessibility: all buttons have labels, tap targets are at least 44x44px.
+Logo like button
+Use only the Mundie icon mark, never the wordmark.
+Two states: outline (unloved) and filled orange (loved), same silhouette.
+Files: mundie-love-default.svg and mundie-love-active.svg in /public/icons.
+Use currentColor for the default state. Animate the toggle in under 300ms.
+Button needs aria-label and aria-pressed.
+Working style
+Explain your plan before large changes.
+Keep changes small and commit per feature.
+Write simple tests for auth, posting, and follow logic.
+Ask before adding new dependencies or features not listed above.
