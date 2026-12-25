@@ -11,7 +11,7 @@ Tech stack
 Web first, mobile (React Native + Expo) later. The API must be reusable by mobile.
 Next.js (App Router) with TypeScript
 Tailwind CSS and shadcn/ui
-PostgreSQL with Prisma (or Drizzle)
+PostgreSQL with Drizzle
 Redis only when needed (feed cache, rate limiting). Not at the start.
 Media storage: Cloudflare R2 or S3-compatible. Never store uploads on local disk because Railway containers are ephemeral.
 Hosting: Railway (web app, Postgres, later Redis)
@@ -64,3 +64,4 @@ Explain your plan before large changes.
 Keep changes small and commit per feature.
 Write simple tests for auth, posting, and follow logic.
 Ask before adding new dependencies or features not listed above.
+Built with Kilo Code.

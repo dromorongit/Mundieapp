@@ -1,0 +1,2 @@
+-- Empty initial migration. No tables yet.
+-- Tables are added per module as the MVP builds out (users, profiles, universities, follows, ...).
