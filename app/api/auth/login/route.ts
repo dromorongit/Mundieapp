@@ -92,6 +92,7 @@ export async function POST(req: Request) {
         email: user.email,
         phone: user.phone,
         role: user.role,
+        mustChangePassword: user.mustChangePassword,
       },
       token,
     },

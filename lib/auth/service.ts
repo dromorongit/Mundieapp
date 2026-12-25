@@ -184,6 +184,76 @@ export async function getCurrentUser(token: string) {
   return result?.user ?? null;
 }
 
+export async function deleteSessionsForUser(userId: string) {
+  const db = getDb({ users, sessions, rateLimits });
+  if (!db) return;
+  await db.delete(sessions).where(eq(sessions.userId, userId));
+}
+
+export async function resetUserPassword(userId: string) {
+  const db = getDb({ users, sessions, rateLimits });
+  if (!db) {
+    throw new Error("Database not available: DATABASE_URL is not set");
+  }
+
+  const tempPassword = crypto.randomBytes(6).toString("hex");
+  const passwordHash = await hashPassword(tempPassword);
+
+  const [user] = await db
+    .update(users)
+    .set({ passwordHash, mustChangePassword: true })
+    .where(eq(users.id, userId))
+    .returning();
+
+  await deleteSessionsForUser(userId);
+
+  return { user, tempPassword };
+}
+
+export async function setUserRole(userId: string, role: string) {
+  const db = getDb({ users, sessions, rateLimits });
+  if (!db) {
+    throw new Error("Database not available: DATABASE_URL is not set");
+  }
+
+  const [user] = await db
+    .update(users)
+    .set({ role })
+    .where(eq(users.id, userId))
+    .returning();
+
+  return user;
+}
+
+export async function makeAdmin(identifier: string) {
+  const user = await findUserByEmailOrPhone(identifier);
+  if (!user) return null;
+  return setUserRole(user.id, "admin");
+}
+
+export async function requireAuth() {
+  const token = await getSessionTokenFromRequest();
+  if (!token) {
+    throw new Error("Not authenticated");
+  }
+
+  const result = await validateSessionToken(token);
+  if (!result) {
+    throw new Error("Not authenticated");
+  }
+
+  return result.user;
+}
+
+export async function requireAdmin() {
+  const user = await requireAuth();
+  if (user.role !== "admin") {
+    throw new Error("Forbidden: admin required");
+  }
+
+  return user;
+}
+
 export function getWindowStart(windowMs: number): Date {
   return new Date(Math.floor(Date.now() / windowMs) * windowMs);
 }

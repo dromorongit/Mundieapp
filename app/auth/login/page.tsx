@@ -36,7 +36,11 @@ export default function LoginPage() {
         document.cookie = `mundie_session=${data.token}; path=/; max-age=604800`;
       }
 
-      router.push("/");
+      if (data.user.mustChangePassword) {
+        router.push("/auth/change-password");
+      } else {
+        router.push("/");
+      }
     } catch {
       setError("Something went wrong. Try again.");
     } finally {
