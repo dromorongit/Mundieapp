@@ -1,7 +1,15 @@
+import crypto from "crypto";
 import argon2 from "argon2";
-import { eq } from "drizzle-orm";
+import { and, eq, gte } from "drizzle-orm";
+import { headers } from "next/headers";
 import { getDb } from "@/lib/db";
-import { users, sessions } from "./schema";
+import { users, sessions, rateLimits } from "./schema";
+
+const SESSION_TTL_MS = 7 * 24 * 60 * 60 * 1000; // 7 days
+const COOKIE_NAME = "mundie_session";
+
+// Rate limits: strict per account, looser per IP (students share campus networks).
+const RATE_LIMIT_WINDOW_MS = 15 * 60 * 1000; // 15 minutes
 
 export function normalizeEmail(email: string): string {
   return email.trim().toLowerCase();
@@ -28,18 +36,31 @@ export async function verifyPassword(password: string, hash: string): Promise<bo
   }
 }
 
+export function generateSessionToken(): string {
+  return crypto.randomBytes(32).toString("hex");
+}
+
+export async function hashToken(token: string): Promise<string> {
+  return argon2.hash(token);
+}
+
 export async function createUser(data: {
   email?: string | null;
-  phone: string;
+  phone?: string | null;
   password: string;
 }) {
-  const db = getDb({ users, sessions });
+  const db = getDb({ users, sessions, rateLimits });
   if (!db) {
     throw new Error("Database not available: DATABASE_URL is not set");
   }
 
   const normalizedEmail = data.email ? normalizeEmail(data.email) : null;
-  const normalizedPhone = normalizePhone(data.phone);
+  const normalizedPhone = data.phone ? normalizePhone(data.phone) : null;
+
+  if (!normalizedEmail && !normalizedPhone) {
+    throw new Error("Email or phone is required");
+  }
+
   const passwordHash = await hashPassword(data.password);
 
   const [user] = await db
@@ -55,7 +76,7 @@ export async function createUser(data: {
 }
 
 export async function findUserByEmail(email: string) {
-  const db = getDb({ users, sessions });
+  const db = getDb({ users, sessions, rateLimits });
   if (!db) {
     throw new Error("Database not available: DATABASE_URL is not set");
   }
@@ -66,7 +87,7 @@ export async function findUserByEmail(email: string) {
 }
 
 export async function findUserByPhone(phone: string) {
-  const db = getDb({ users, sessions });
+  const db = getDb({ users, sessions, rateLimits });
   if (!db) {
     throw new Error("Database not available: DATABASE_URL is not set");
   }
@@ -76,39 +97,129 @@ export async function findUserByPhone(phone: string) {
   });
 }
 
-export async function createSession(data: {
-  userId: string;
-  expiresAt: Date;
-}) {
-  const db = getDb({ users, sessions });
+export async function findUserByEmailOrPhone(emailOrPhone: string) {
+  const normalized = emailOrPhone.trim();
+  const maybeEmail = normalized.includes("@") ? normalizeEmail(normalized) : null;
+  const maybePhone = !maybeEmail ? normalizePhone(normalized) : null;
+
+  const db = getDb({ users, sessions, rateLimits });
   if (!db) {
     throw new Error("Database not available: DATABASE_URL is not set");
   }
+
+  if (maybeEmail) {
+    const user = await db.query.users.findFirst({
+      where: eq(users.email, maybeEmail),
+    });
+    if (user) return user;
+  }
+  if (maybePhone) {
+    return db.query.users.findFirst({
+      where: eq(users.phone, maybePhone),
+    });
+  }
+  return null;
+}
+
+export async function createSession(data: {
+  userId: string;
+  expiresAt?: Date;
+}) {
+  const db = getDb({ users, sessions, rateLimits });
+  if (!db) {
+    throw new Error("Database not available: DATABASE_URL is not set");
+  }
+
+  const token = generateSessionToken();
+  const tokenHash = await hashToken(token);
+  const expiresAt = data.expiresAt ?? new Date(Date.now() + SESSION_TTL_MS);
 
   const [session] = await db
     .insert(sessions)
     .values({
-      id: crypto.randomUUID(),
+      tokenHash,
       userId: data.userId,
-      expiresAt: data.expiresAt,
+      expiresAt,
     })
     .returning();
 
-  return session;
+  return { session, token };
 }
 
-export async function findSessionById(id: string) {
-  const db = getDb({ users, sessions });
+export async function validateSessionToken(token: string) {
+  const db = getDb({ users, sessions, rateLimits });
   if (!db) {
-    throw new Error("Database not available: DATABASE_URL is not set");
+    return null;
   }
 
-  return db.query.sessions.findFirst({
-    where: eq(sessions.id, id),
+  const tokenHash = await hashToken(token);
+
+  const session = await db.query.sessions.findFirst({
+    where: eq(sessions.tokenHash, tokenHash),
     with: {
       user: true,
     },
   });
+
+  if (!session) return null;
+  if (session.expiresAt < new Date()) {
+    await deleteSessionById(session.id);
+    return null;
+  }
+
+  return {
+    session,
+    user: session.user as User,
+  };
+}
+
+export async function deleteSessionById(id: string) {
+  const db = getDb({ users, sessions, rateLimits });
+  if (!db) return;
+  await db.delete(sessions).where(eq(sessions.id, id));
+}
+
+export async function getCurrentUser(token: string) {
+  const result = await validateSessionToken(token);
+  return result?.user ?? null;
+}
+
+export function getWindowStart(windowMs: number): Date {
+  return new Date(Math.floor(Date.now() / windowMs) * windowMs);
+}
+
+export async function checkRateLimit(key: string, action: string, limit: number) {
+  const db = getDb({ users, sessions, rateLimits });
+  if (!db) {
+    return { allowed: true, remaining: limit };
+  }
+
+  const windowStart = getWindowStart(RATE_LIMIT_WINDOW_MS);
+
+  const existing = await db.query.rateLimits.findFirst({
+    where: and(
+      eq(rateLimits.key, key),
+      eq(rateLimits.action, action),
+      gte(rateLimits.windowStart, windowStart),
+    ),
+  });
+
+  const count = existing?.count ?? 0;
+
+  if (count >= limit) {
+    return { allowed: false, remaining: 0 };
+  }
+
+  if (existing) {
+    await db
+      .update(rateLimits)
+      .set({ count: count + 1, updatedAt: new Date() })
+      .where(eq(rateLimits.id, existing.id));
+  } else {
+    await db.insert(rateLimits).values({ key, action, count: 1, windowStart });
+  }
+
+  return { allowed: true, remaining: limit - count - 1 };
 }
 
 export function isEmailVerificationEnabled(): boolean {
@@ -117,6 +228,35 @@ export function isEmailVerificationEnabled(): boolean {
 
 export function isPhoneVerificationEnabled(): boolean {
   return process.env.ENABLE_PHONE_VERIFICATION === "true";
+}
+
+export function getCookieName(): string {
+  return COOKIE_NAME;
+}
+
+export async function getSessionTokenFromRequest(): Promise<string | null> {
+  const h = await headers();
+  const auth = h.get("authorization");
+  if (auth && auth.startsWith("Bearer ")) {
+    return auth.slice(7);
+  }
+  const cookie = h.get("cookie");
+  if (cookie) {
+    const match = cookie.match(new RegExp(`(?:^|; )${getCookieName()}=([^;]+)`));
+    if (match) return match[1];
+  }
+  return null;
+}
+
+export function setSessionCookie(token: string): string {
+  const secure = process.env.NODE_ENV === "production" ? " Secure" : "";
+  const expires = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toUTCString();
+  return `${getCookieName()}=${token}; Path=/; HttpOnly; SameSite=Lax${secure}; Expires=${expires}`;
+}
+
+export function clearSessionCookie(): string {
+  const secure = process.env.NODE_ENV === "production" ? " Secure" : "";
+  return `${getCookieName()}=; Path=/; HttpOnly; SameSite=Lax${secure}; Max-Age=0`;
 }
 
 export type User = typeof users.$inferSelect;
