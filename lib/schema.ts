@@ -1,3 +1,4 @@
-// Database schema — no tables yet. Add module tables here as the MVP builds out.
-// See CLAUDE.md: users, profiles, universities, follows, posts, media, comments,
-// reactions, notifications, reports, blocks.
+// Database schema — module tables are registered here for drizzle-kit.
+// Each module owns its own table definitions: auth, profiles, graph, posts, ...
+
+import "./auth/schema";
