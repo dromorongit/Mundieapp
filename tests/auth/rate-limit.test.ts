@@ -11,9 +11,12 @@ vi.mock("next/headers", () => ({
 
 const mockHeaders = vi.mocked(headers);
 
-function mockIp(ip: string) {
+function mockIp(realIp: string, forwardedFor?: string) {
   mockHeaders.mockResolvedValue(
-    new Headers({ "x-forwarded-for": ip }),
+    new Headers({
+      "x-real-ip": realIp,
+      ...(forwardedFor ? { "x-forwarded-for": forwardedFor } : {}),
+    }),
   );
 }
 
@@ -23,15 +26,16 @@ function mockNoHeaders() {
 
 async function callSignup(
   body: Record<string, unknown>,
-  ip?: string,
+  realIp?: string,
+  forwardedFor?: string,
 ) {
   const req = new Request("http://localhost/api/auth/signup", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body),
   });
-  if (ip) {
-    mockIp(ip);
+  if (realIp) {
+    mockIp(realIp, forwardedFor);
   } else {
     mockNoHeaders();
   }
@@ -40,15 +44,16 @@ async function callSignup(
 
 async function callLogin(
   body: Record<string, unknown>,
-  ip?: string,
+  realIp?: string,
+  forwardedFor?: string,
 ) {
   const req = new Request("http://localhost/api/auth/login", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body),
   });
-  if (ip) {
-    mockIp(ip);
+  if (realIp) {
+    mockIp(realIp, forwardedFor);
   } else {
     mockNoHeaders();
   }
@@ -94,6 +99,33 @@ describe("auth/rate-limits", () => {
       "1.2.3.4",
     );
     expect(res.status).toBe(429);
+  });
+
+  it("does not trust a forged X-Forwarded-For; limits on X-Real-IP", async () => {
+    // 20 requests with a forged X-Forwarded-For but one X-Real-IP.
+    for (let i = 0; i < 20; i++) {
+      await callSignup(
+        { email: `user${i}@example.com`, password: TEST_USER.password },
+        "1.2.3.4",
+        "9.9.9.9",
+      );
+    }
+
+    // The X-Real-IP bucket is exhausted.
+    const res = await callSignup(
+      { email: "user20@example.com", password: TEST_USER.password },
+      "1.2.3.4",
+      "9.9.9.9",
+    );
+    expect(res.status).toBe(429);
+
+    // A different X-Real-IP is a fresh bucket even if X-Forwarded-For stays forged.
+    const fresh = await callSignup(
+      { email: "user21@example.com", password: TEST_USER.password },
+      "5.6.7.8",
+      "9.9.9.9",
+    );
+    expect(fresh.status).toBe(201);
   });
 
   it("allows login under per-account limit", async () => {

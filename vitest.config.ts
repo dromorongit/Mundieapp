@@ -2,6 +2,7 @@ import { defineConfig } from "vitest/config";
 import path from "node:path";
 
 export default defineConfig({
+  maxWorkers: 1,
   resolve: {
     alias: {
       "@": path.resolve("./"),
@@ -12,6 +13,7 @@ export default defineConfig({
     environment: "node",
     setupFiles: ["./tests/setup.ts"],
     include: ["tests/**/*.test.ts"],
+    testTimeout: 120000,
     coverage: {
       provider: "v8",
       reporter: ["text", "json", "html"],

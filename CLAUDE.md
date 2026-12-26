@@ -33,10 +33,12 @@ Hash passwords with argon2 or bcrypt.
 
 ## Auth implementation decisions
 - Password hashing: argon2 (`lib/auth/service.ts`)
-- Sessions: PostgreSQL `sessions` table with argon2-hashed tokens (`token_hash`), 7-day TTL
+- Sessions: PostgreSQL `sessions` table with SHA-256-hashed tokens (`token_hash`), 7-day TTL. Argon2 is for passwords only; session tokens are high-entropy random values.
 - Session cookie: `mundie_session`, httpOnly, Secure (production), SameSite=Lax, Path=/
 - Mobile API reuse: Bearer token accepted via `Authorization: Bearer <token>` header
-- Rate limiting: PostgreSQL `rate_limits` table (no Redis yet). Strict per account: 5 attempts/15 min. Looser per IP: 20 attempts/15 min (students share campus networks)
+- Rate limiting: PostgreSQL `rate_limits` table (no Redis yet). Strict per account: 5 attempts/15 min. Looser per IP: 20 attempts/15 min (students share campus networks). IP is read from `X-Real-IP`, which Railway's HTTP edge sets and overwrites (caller copies are replaced); `X-Forwarded-For` is client-supplied and is never trusted for rate limiting.
+- `must_change_password`: middleware (`middleware.ts`) enforces that a user with `must_change_password=true` can only use change-password, logout, and me; every other API route returns 403.
+- Health: `GET /api/health` returns 503 when the database is unreachable, 200 when reachable.
 - Email normalization: lowercase. Ghana phone normalization: to `+233...` format
 - Verification: `email_verified` and `phone_verified` fields exist (default false), behind `ENABLE_EMAIL_VERIFICATION` / `ENABLE_PHONE_VERIFICATION` feature flags (both OFF by default). No verification flow built yet.
 - Admin password reset: `POST /api/admin/reset-password` (admin-only), generates temporary password shown once, ends all user sessions, sets `must_change_password=true`

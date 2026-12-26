@@ -40,8 +40,11 @@ export function generateSessionToken(): string {
   return crypto.randomBytes(32).toString("hex");
 }
 
-export async function hashToken(token: string): Promise<string> {
-  return argon2.hash(token);
+// Session tokens are hashed with SHA-256. Argon2 is for passwords; session
+// tokens are high-entropy random values, so a fast deterministic hash is
+// correct here and lets us look up a session by its token hash.
+export function hashToken(token: string): string {
+  return crypto.createHash("sha256").update(token).digest("hex");
 }
 
 export async function createUser(data: {
@@ -131,7 +134,7 @@ export async function createSession(data: {
   }
 
   const token = generateSessionToken();
-  const tokenHash = await hashToken(token);
+  const tokenHash = hashToken(token);
   const expiresAt = data.expiresAt ?? new Date(Date.now() + SESSION_TTL_MS);
 
   const [session] = await db
@@ -152,13 +155,10 @@ export async function validateSessionToken(token: string) {
     return null;
   }
 
-  const tokenHash = await hashToken(token);
+  const tokenHash = hashToken(token);
 
   const session = await db.query.sessions.findFirst({
     where: eq(sessions.tokenHash, tokenHash),
-    with: {
-      user: true,
-    },
   });
 
   if (!session) return null;
@@ -167,9 +167,14 @@ export async function validateSessionToken(token: string) {
     return null;
   }
 
+  const user = await db.query.users.findFirst({
+    where: eq(users.id, session.userId),
+  });
+  if (!user) return null;
+
   return {
     session,
-    user: session.user as User,
+    user,
   };
 }
 
