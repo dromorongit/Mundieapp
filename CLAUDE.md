@@ -30,6 +30,20 @@ Build an admin action to reset a user's password manually.
 Later integrations: Brevo for email, Nedhub Ghana for SMS. Design so they can be plugged in without migrating data.
 Add rate limiting on sign-up and login.
 Hash passwords with argon2 or bcrypt.
+
+## Auth implementation decisions
+- Password hashing: argon2 (`lib/auth/service.ts`)
+- Sessions: PostgreSQL `sessions` table with argon2-hashed tokens (`token_hash`), 7-day TTL
+- Session cookie: `mundie_session`, httpOnly, Secure (production), SameSite=Lax, Path=/
+- Mobile API reuse: Bearer token accepted via `Authorization: Bearer <token>` header
+- Rate limiting: PostgreSQL `rate_limits` table (no Redis yet). Strict per account: 5 attempts/15 min. Looser per IP: 20 attempts/15 min (students share campus networks)
+- Email normalization: lowercase. Ghana phone normalization: to `+233...` format
+- Verification: `email_verified` and `phone_verified` fields exist (default false), behind `ENABLE_EMAIL_VERIFICATION` / `ENABLE_PHONE_VERIFICATION` feature flags (both OFF by default). No verification flow built yet.
+- Admin password reset: `POST /api/admin/reset-password` (admin-only), generates temporary password shown once, ends all user sessions, sets `must_change_password=true`
+- Change password: `POST /api/auth/change-password` validates current password, sets new one, clears `must_change_password`
+- Tests: Vitest, `TEST_DATABASE_URL` only (never `DATABASE_URL`). Test files in `tests/auth/`.
+- Admin promotion: `scripts/make-admin.ts <email-or-phone>` sets `role='admin'`
+
 Build order (MVP)
 Work through these in order. Finish and deploy each before starting the next.
 Setup: Next.js, TypeScript, Tailwind, shadcn/ui, Postgres on Railway, migrations, design tokens, deploy an empty app.
