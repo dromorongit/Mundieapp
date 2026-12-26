@@ -8,6 +8,8 @@ const ALLOWED_WITHOUT_PASSWORD_CHANGE = [
   "/api/auth/me",
 ];
 
+export const runtime = "nodejs";
+
 export const config = {
   matcher: ["/api/:path*"],
 };

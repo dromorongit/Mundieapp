@@ -5,19 +5,14 @@ import type { AnyPgTable } from "drizzle-orm/pg-core";
 let pool: Pool | undefined;
 
 function getConnectionString(): string | undefined {
-  // DATABASE_URL is the production database. TEST_DATABASE_URL is used by the
-  // test suite and is only a fallback here so route handlers can reach the
-  // test database when DATABASE_URL is not set (local development / tests).
-  return process.env.DATABASE_URL ?? process.env.TEST_DATABASE_URL;
+  return process.env.DATABASE_URL;
 }
 
 export function getPool() {
   if (!pool) {
     const connectionString = getConnectionString();
     if (!connectionString) {
-      throw new Error(
-        "DATABASE_URL is required (TEST_DATABASE_URL is used in tests)",
-      );
+    throw new Error("DATABASE_URL is required");
     }
     pool = new Pool({ connectionString });
   }

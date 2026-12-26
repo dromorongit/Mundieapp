@@ -1,7 +1,7 @@
-import { readFileSync, readdirSync } from "node:fs";
-import path from "node:path";
+import { readFileSync } from "node:fs";
 import { Pool } from "pg";
 import { drizzle } from "drizzle-orm/node-postgres";
+import { migrate } from "drizzle-orm/node-postgres/migrator";
 import * as schema from "@/lib/auth/schema";
 
 // Load TEST_DATABASE_URL from .env (vitest does not populate process.env from
@@ -47,12 +47,13 @@ if (process.env.DATABASE_URL && TEST_DB_URL === process.env.DATABASE_URL) {
   );
 }
 
+// Point app code (which only reads DATABASE_URL) at the test database.
+process.env.DATABASE_URL = TEST_DB_URL;
+
 const pool = new Pool({ connectionString: TEST_DB_URL });
 const db = drizzle(pool, { schema });
 
 export { db, pool };
-
-const MIGRATIONS_FOLDER = "./drizzle/migrations";
 
 let migrationPromise: Promise<void> | null = null;
 
@@ -64,31 +65,10 @@ export async function ensureMigrated() {
 }
 
 export async function setupTestDatabase() {
-  // Apply the migration SQL files in order against the test database.
-  // drizzle-orm's programmatic migrator requires a meta/_journal.json that
-  // only drizzle-kit generate produces, so the SQL is applied directly and
-  // tracked in a local _schema_migrations table.
-  const files = readdirSync(MIGRATIONS_FOLDER)
-    .filter((file) => file.endsWith(".sql"))
-    .sort();
-
-  await pool.query(
-    `CREATE TABLE IF NOT EXISTS _schema_migrations (
-      name TEXT PRIMARY KEY
-    )`,
-  );
-
-  const applied = await pool.query("SELECT name FROM _schema_migrations");
-  const appliedNames = new Set(applied.rows.map((row) => row.name));
-
-  for (const file of files) {
-    if (appliedNames.has(file)) continue;
-    const sql = readFileSync(path.join(MIGRATIONS_FOLDER, file), "utf8");
-    await pool.query(sql);
-    await pool.query("INSERT INTO _schema_migrations (name) VALUES ($1)", [
-      file,
-    ]);
-  }
+  // Apply migrations using drizzle-orm's programmatic migrator (same path
+  // production uses). Requires drizzle/migrations/meta/_journal.json which is
+  // committed alongside the SQL migration files.
+  await migrate(db, { migrationsFolder: "./drizzle/migrations" });
 }
 
 export async function truncateTables() {

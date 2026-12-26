@@ -1,0 +1,25 @@
+{
+  "entries": [
+    {
+      "idx": 1,
+      "version": 1,
+      "when": 1766700000000,
+      "tag": "0000_initial",
+      "breakpoints": false
+    },
+    {
+      "idx": 2,
+      "version": 1,
+      "when": 1766700001000,
+      "tag": "0001_auth_users_sessions",
+      "breakpoints": false
+    },
+    {
+      "idx": 3,
+      "version": 1,
+      "when": 1766700002000,
+      "tag": "0002_auth_session_tokens_rate_limits",
+      "breakpoints": false
+    }
+  ]
+}
