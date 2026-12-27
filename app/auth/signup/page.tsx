@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import BrandHeader from "@/components/brand-header";
 
 export default function SignupPage() {
   const [email, setEmail] = useState("");
@@ -52,7 +53,8 @@ export default function SignupPage() {
   return (
     <div className="min-h-screen bg-background text-foreground">
       <div className="mx-auto mt-10 sm:mt-20 max-w-sm px-4 sm:px-6 lg:px-8">
-        <div className="flex flex-col items-center gap-2">
+        <BrandHeader />
+        <div className="mt-2 flex flex-col items-center gap-2">
           <h1 className="text-2xl font-semibold tracking-tight">Create account</h1>
           <p className="text-sm text-muted-foreground">
             Join Mundie — your world welcomed.

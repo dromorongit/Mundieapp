@@ -4,11 +4,20 @@
 
 @layer base {
   :root {
+    /* Brand colors — sampled from public/brand/mundieapplogo.png */
+    --brand-orange: 26 98% 53%;   /* #FD830D */
+    --brand-coral: 15 96% 79%;    /* #FCAC88 */
+    --brand-teal: 204 76% 68%;    /* #7FC1ED */
+
     /* Design tokens — single source of truth */
     --background: 0 0% 98%;          /* off-white base */
     --foreground: 0 0% 4%;           /* near-black text */
-    --primary: 25 95% 53%;           /* orange brand accent */
-    --primary-foreground: 0 0% 100%;
+    --primary: 26 98% 53%;           /* brand orange */
+    --primary-foreground: 0 0% 4%;   /* near-black on orange (WCAG AA) */
+    --secondary: 15 96% 79%;         /* brand coral */
+    --secondary-foreground: 0 0% 4%; /* near-black on coral (WCAG AA) */
+    --teal: 204 76% 68%;             /* brand teal for supporting accents */
+    --teal-foreground: 0 0% 4%;      /* near-black on teal (WCAG AA) */
     --secondary: 0 0% 96.1%;
     --secondary-foreground: 0 0% 9%;
     --muted: 0 0% 96.1%;
@@ -39,8 +48,10 @@
     :root {
       --background: 0 0% 4%;          /* near-black base */
       --foreground: 0 0% 98%;         /* off-white text */
-      --secondary: 0 0% 14.9%;
-      --secondary-foreground: 0 0% 98%;
+      --secondary: 15 96% 79%;        /* brand coral (consistent) */
+      --secondary-foreground: 0 0% 4%; /* near-black on coral (WCAG AA) */
+      --teal: 204 76% 68%;            /* brand teal (consistent) */
+      --teal-foreground: 0 0% 4%;     /* near-black on teal (WCAG AA) */
       --muted: 0 0% 14.9%;
       --muted-foreground: 0 0% 63.9%;
       --accent: 0 0% 14.9%;

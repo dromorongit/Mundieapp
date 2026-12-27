@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import BrandHeader from "@/components/brand-header";
 
 export default function ChangePasswordPage() {
   const [currentPassword, setCurrentPassword] = useState("");
@@ -79,7 +80,8 @@ export default function ChangePasswordPage() {
   return (
     <div className="min-h-screen bg-background text-foreground">
       <div className="mx-auto mt-10 sm:mt-20 max-w-sm px-4 sm:px-6 lg:px-8">
-        <div className="flex flex-col items-center gap-2 mb-6">
+        <BrandHeader />
+        <div className="mt-2 flex flex-col items-center gap-2 mb-6">
           <h1 className="text-2xl font-semibold tracking-tight">Change password</h1>
           <p className="text-sm text-muted-foreground">
             Set a new password for your account.

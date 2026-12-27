@@ -69,6 +69,17 @@ Dark mode from launch.
 Mobile-first responsive layout, since most students use phones.
 Lightweight pages and compressed images because mobile data is expensive in Ghana.
 Accessibility: all buttons have labels, tap targets are at least 44x44px.
+
+Brand colors (sampled from public/brand/mundieapplogo.png)
+- Orange primary: #FD830D (HSL 26 98% 53%)
+- Coral secondary: #FCAC88 (HSL 15 96% 79%)
+- Teal supporting accent: #7FC1ED (HSL 204 76% 68%)
+- White (highlights) and near-black (#0A0A0A) / off-white (#FAFAFA) for light/dark mode.
+Token placement: globals.css (`--brand-orange`, `--brand-coral`/`--secondary`, `--brand-teal`/`--teal`, foregrounds). Text on orange/coral/teal buttons uses near-black for WCAG AA.
+
+Logo files
+- Brand mark: public/brand/mundieapplogo.png (1254x1254)
+- No icon-only mark or SVG love icons exist yet; do not invent or redraw the logo.
 Logo like button
 Use only the Mundie icon mark, never the wordmark.
 Two states: outline (unloved) and filled orange (loved), same silhouette.
