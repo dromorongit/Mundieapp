@@ -20,6 +20,13 @@
       "when": 1766700002000,
       "tag": "0002_auth_session_tokens_rate_limits",
       "breakpoints": false
+    },
+    {
+      "idx": 4,
+      "version": 1,
+      "when": 1766700003000,
+      "tag": "0003_profiles_universities",
+      "breakpoints": false
     }
   ]
 }

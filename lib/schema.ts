@@ -2,3 +2,5 @@
 // Each module owns its own table definitions: auth, profiles, graph, posts, ...
 
 import "./auth/schema";
+import "./universities/schema";
+import "./profiles/schema";
