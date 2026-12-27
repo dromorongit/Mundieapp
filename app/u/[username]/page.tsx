@@ -1,0 +1,113 @@
+import Image from "next/image";
+import Link from "next/link";
+import { redirect, notFound } from "next/navigation";
+import { getSessionTokenFromRequest } from "@/lib/auth/service";
+import { getProfileByUsername } from "@/lib/profiles/service";
+import { getDb } from "@/lib/db";
+import { universities } from "@/lib/universities/schema";
+import { eq } from "drizzle-orm";
+
+export default async function ProfilePage({
+  params,
+}: {
+  params: Promise<{ username: string }>;
+}) {
+  const { username } = await params;
+
+  const token = await getSessionTokenFromRequest();
+  if (!token) {
+    redirect("/auth/login");
+  }
+
+  const data = await getProfileByUsername(username);
+  if (!data) {
+    notFound();
+  }
+
+  const { profile, counts } = data;
+
+  let universityName: string | null = null;
+  if (profile.universityId) {
+    const db = getDb({ universities });
+    if (db) {
+      const university = await db.query.universities.findFirst({
+        where: eq(universities.id, profile.universityId),
+        columns: { name: true },
+      });
+      universityName = university?.name ?? null;
+    }
+  }
+
+  const initials = profile.displayName
+    .split(/\s+/)
+    .filter(Boolean)
+    .map((word) => word.charAt(0).toUpperCase())
+    .slice(0, 2)
+    .join("") || "M";
+
+  return (
+    <div className="min-h-screen bg-background text-foreground">
+      <div className="mx-auto max-w-sm px-4 py-6">
+        <Link href="/" className="mb-6 inline-block">
+          <Image
+            src="/brand/mundieapplogo-trimmed.png"
+            alt="Mundie"
+            width={64}
+            height={64}
+            className="h-auto w-auto"
+          />
+        </Link>
+
+        <div className="flex flex-col items-center text-center mb-4">
+          <div className="relative mb-4">
+            <div
+              className="h-20 w-20 rounded-full bg-primary flex items-center justify-center text-primary-foreground text-2xl font-semibold shadow-md"
+              aria-label="Profile avatar"
+            >
+              {initials}
+            </div>
+          </div>
+          <h1 className="text-xl font-semibold tracking-tight">
+            {profile.displayName}
+          </h1>
+          <p className="mt-1 text-sm text-muted-foreground">
+            @{profile.username}
+          </p>
+          {profile.bio && (
+            <p className="mt-2 text-sm break-words">{profile.bio}</p>
+          )}
+          {universityName && (
+            <p className="mt-1 text-xs text-muted-foreground">
+              {universityName}
+            </p>
+          )}
+        </div>
+
+        <div className="grid grid-cols-3 gap-4 border-b border-border pb-4 mb-6 text-center">
+          <div>
+            <p className="text-sm font-semibold">{counts.posts}</p>
+            <p className="text-xs text-muted-foreground">Posts</p>
+          </div>
+          <div>
+            <p className="text-sm font-semibold">{counts.followers}</p>
+            <p className="text-xs text-muted-foreground">Followers</p>
+          </div>
+          <div>
+            <p className="text-sm font-semibold">{counts.following}</p>
+            <p className="text-xs text-muted-foreground">Following</p>
+          </div>
+        </div>
+
+        <div className="space-y-3">
+          <Link
+            href="/profile/edit"
+            className="w-full flex items-center justify-center gap-2 rounded-lg border border-border bg-background px-4 py-3 text-sm font-medium text-foreground shadow-sm hover:bg-accent transition-colors"
+            style={{ minHeight: 48 }}
+          >
+            Edit profile
+          </Link>
+        </div>
+      </div>
+    </div>
+  );
+}

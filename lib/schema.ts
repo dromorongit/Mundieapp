@@ -4,3 +4,5 @@
 import "./auth/schema";
 import "./universities/schema";
 import "./profiles/schema";
+import "./posts/schema";
+import "./graph/schema";

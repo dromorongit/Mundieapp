@@ -27,6 +27,13 @@
       "when": 1766700003000,
       "tag": "0003_profiles_universities",
       "breakpoints": false
+    },
+    {
+      "idx": 5,
+      "version": 1,
+      "when": 1766700004000,
+      "tag": "0004_posts_follows",
+      "breakpoints": false
     }
   ]
 }
