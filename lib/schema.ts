@@ -1,8 +1,8 @@
 // Database schema — module tables are registered here for drizzle-kit.
 // Each module owns its own table definitions: auth, profiles, graph, posts, ...
 
-import "./auth/schema";
-import "./universities/schema";
-import "./profiles/schema";
-import "./posts/schema";
-import "./graph/schema";
+export * from "./auth/schema";
+export * from "./universities/schema";
+export * from "./profiles/schema";
+export * from "./posts/schema";
+export * from "./graph/schema";

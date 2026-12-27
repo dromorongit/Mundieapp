@@ -79,7 +79,7 @@ export default function OnboardingPage() {
           displayName: displayName.trim(),
           username: username.trim().toLowerCase(),
           bio: bio.trim() || undefined,
-          universityId: universityId || undefined,
+          universityId: universityId === "other" ? null : universityId || undefined,
         }),
       });
 
@@ -192,6 +192,7 @@ export default function OnboardingPage() {
                   {uni.name}
                 </option>
               ))}
+              <option value="other">Other / not listed</option>
             </select>
           </div>
 

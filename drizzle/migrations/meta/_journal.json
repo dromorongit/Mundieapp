@@ -34,6 +34,13 @@
       "when": 1766700004000,
       "tag": "0004_posts_follows",
       "breakpoints": false
+    },
+    {
+      "idx": 6,
+      "version": 1,
+      "when": 1766700005000,
+      "tag": "0005_universities_private",
+      "breakpoints": false
     }
   ]
 }

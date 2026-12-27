@@ -142,7 +142,7 @@ export default function ProfileEditPage() {
           displayName: displayName.trim(),
           username: username.trim().toLowerCase(),
           bio: bio.trim() || null,
-          universityId: universityId || null,
+          universityId: universityId === "other" ? null : universityId || null,
         }),
       });
 
@@ -274,6 +274,7 @@ export default function ProfileEditPage() {
                   {uni.name}
                 </option>
               ))}
+              <option value="other">Other / not listed</option>
             </select>
           </div>
 
