@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { requireAuth } from "@/lib/auth/service";
+import { avatarUrl } from "@/lib/media/r2";
 import { getProfileByUserId, updateProfile } from "@/lib/profiles/service";
 
 export async function GET() {
@@ -12,7 +13,11 @@ export async function GET() {
 
   const profile = await getProfileByUserId(user.id);
 
-  return NextResponse.json({ profile: profile ?? null });
+  return NextResponse.json({
+    profile: profile
+      ? { ...profile, avatarUrl: profile.avatarKey ? avatarUrl(profile.avatarKey) : null }
+      : null,
+  });
 }
 
 export async function PATCH(req: Request) {

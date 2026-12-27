@@ -6,6 +6,7 @@ import { getProfileByUsername } from "@/lib/profiles/service";
 import { getDb } from "@/lib/db";
 import { universities } from "@/lib/universities/schema";
 import { eq } from "drizzle-orm";
+import Avatar from "@/components/avatar";
 
 export default async function ProfilePage({
   params,
@@ -25,6 +26,8 @@ export default async function ProfilePage({
   }
 
   const { profile, counts } = data;
+
+  const avatarUrl = (profile as { avatarUrl?: string | null }).avatarUrl ?? null;
 
   let universityName: string | null = null;
   if (profile.universityId) {
@@ -59,14 +62,11 @@ export default async function ProfilePage({
         </Link>
 
         <div className="flex flex-col items-center text-center mb-4">
-          <div className="relative mb-4">
-            <div
-              className="h-20 w-20 rounded-full bg-primary flex items-center justify-center text-primary-foreground text-2xl font-semibold shadow-md"
-              aria-label="Profile avatar"
-            >
-              {initials}
-            </div>
-          </div>
+          <Avatar
+            src={avatarUrl}
+            initials={initials}
+            size={48}
+          />
           <h1 className="text-xl font-semibold tracking-tight">
             {profile.displayName}
           </h1>

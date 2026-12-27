@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import BrandHeader from "@/components/brand-header";
+import Avatar from "@/components/avatar";
 
 export default function ProfileEditPage() {
   const [authChecked, setAuthChecked] = useState(false);
@@ -11,8 +12,12 @@ export default function ProfileEditPage() {
   const [username, setUsername] = useState("");
   const [bio, setBio] = useState("");
   const [universityId, setUniversityId] = useState("");
+  const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
+  const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const [avatarUploading, setAvatarUploading] = useState(false);
+  const [avatarError, setAvatarError] = useState("");
   const router = useRouter();
 
   useEffect(() => {
@@ -53,6 +58,7 @@ export default function ProfileEditPage() {
           setUsername(profileData.profile.username);
           setBio(profileData.profile.bio ?? "");
           setUniversityId(profileData.profile.universityId ?? "");
+          setAvatarUrl(profileData.profile.avatarUrl ?? null);
         }
       } catch {
         router.push("/onboarding");
@@ -66,6 +72,54 @@ export default function ProfileEditPage() {
       mounted = false;
     };
   }, [router]);
+
+  const initials = displayName
+    .split(/\s+/)
+    .filter(Boolean)
+    .map((word) => word.charAt(0).toUpperCase())
+    .slice(0, 2)
+    .join("") || "M";
+
+  async function handleAvatarChange(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (!/^image\/(jpeg|jpg|png|webp)$/i.test(file.type)) {
+      setAvatarError("Avatar must be a JPEG, PNG, or WebP image.");
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      setAvatarError("Avatar must be at most 5 MB.");
+      return;
+    }
+
+    setAvatarError("");
+    setAvatarUploading(true);
+
+    if (avatarPreview) {
+      URL.revokeObjectURL(avatarPreview);
+    }
+    setAvatarPreview(URL.createObjectURL(file));
+
+    const formData = new FormData();
+    formData.append("file", file);
+
+    try {
+      const res = await fetch("/api/profiles/avatar", {
+        method: "POST",
+        body: formData,
+      });
+      const data = await res.json();
+        if (!res.ok) {
+          setAvatarError(data.error || "Failed to upload avatar");
+          return;
+        }
+      setAvatarUrl(data.url ?? null);
+    } catch {
+      setAvatarError("Something went wrong. Try again.");
+    } finally {
+      setAvatarUploading(false);
+    }
+  }
 
   if (!authChecked) {
     return (
@@ -122,6 +176,28 @@ export default function ProfileEditPage() {
           <p className="text-sm text-muted-foreground">
             Keep your profile up to date.
           </p>
+        </div>
+
+        <div className="mb-6 flex flex-col items-center gap-3">
+          <Avatar src={avatarPreview ?? avatarUrl} initials={initials} size={48} />
+          <label className="block cursor-pointer">
+            <input
+              id="avatar"
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              onChange={handleAvatarChange}
+              className="sr-only"
+            />
+            <button
+              type="button"
+              disabled={avatarUploading}
+              className="rounded-lg border border-input bg-background px-4 py-2 text-sm shadow-sm disabled:opacity-70 disabled:cursor-not-allowed"
+              style={{ minHeight: 48 }}
+            >
+              {avatarUploading ? "Uploading..." : "Change avatar"}
+            </button>
+          </label>
+          {avatarError && <p className="text-sm text-destructive text-center">{avatarError}</p>}
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-4" noValidate>
