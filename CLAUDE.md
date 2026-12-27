@@ -93,4 +93,12 @@ Explain your plan before large changes.
 Keep changes small and commit per feature.
 Write simple tests for auth, posting, and follow logic.
 Ask before adding new dependencies or features not listed above.
+
+## Verification
+- `npm run lint` — eslint (0 errors required; warnings acceptable)
+- `npm test` — Vitest against `TEST_DATABASE_URL` only (never `DATABASE_URL`). Test files in `tests/auth/` and `tests/profiles/`.
+- `npm run build` — Next.js production build (includes TypeScript check)
+- `npm run db:migrate` — drizzle-kit migrate; must apply cleanly against the live/test database
+Tests run against a remote test database (argon2 hashing + migrations), so `vitest.config.ts` uses `testTimeout`/`hookTimeout` of 300000ms.
+
 Built with Kilo Code.

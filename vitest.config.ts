@@ -12,7 +12,8 @@ export default defineConfig({
     environment: "node",
     setupFiles: ["./tests/setup.ts"],
     include: ["tests/**/*.test.ts"],
-    testTimeout: 120000,
+    testTimeout: 300000,
+    hookTimeout: 300000,
     maxWorkers: 1,
     coverage: {
       provider: "v8",

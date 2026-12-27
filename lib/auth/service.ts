@@ -291,7 +291,16 @@ export async function checkRateLimit(key: string, action: string, limit: number)
       .set({ count: count + 1, updatedAt: new Date() })
       .where(eq(rateLimits.id, existing.id));
   } else {
-    await db.insert(rateLimits).values({ key, action, count: 1, windowStart });
+    // No row in the current window. A row may still exist from an expired
+    // window (unique on (key, action)), so upsert instead of blindly
+    // inserting to avoid a duplicate-key violation.
+    await db
+      .insert(rateLimits)
+      .values({ key, action, count: 1, windowStart })
+      .onConflictDoUpdate({
+        target: [rateLimits.key, rateLimits.action],
+        set: { count: 1, windowStart, updatedAt: new Date() },
+      });
   }
 
   return { allowed: true, remaining: limit - count - 1 };
