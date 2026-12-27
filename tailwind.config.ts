@@ -44,9 +44,9 @@ const config: Config = {
             DEFAULT: "hsl(var(--secondary))",
             foreground: "hsl(var(--secondary-foreground))",
           },
-          teal: {
-            DEFAULT: "hsl(var(--teal))",
-            foreground: "hsl(var(--teal-foreground))",
+          blue: {
+            DEFAULT: "hsl(var(--blue))",
+            foreground: "hsl(var(--blue-foreground))",
           },
         },
         destructive: {

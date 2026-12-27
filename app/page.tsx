@@ -11,7 +11,7 @@ export default async function Home() {
     <div className="min-h-screen bg-background text-foreground">
       <main className="mx-auto flex min-h-screen max-w-md flex-col items-center justify-center px-6 py-16 text-center">
         <Image
-          src="/brand/mundieapplogo.png"
+          src="/brand/mundieapplogo-trimmed.png"
           alt="Mundie"
           width={160}
           height={160}

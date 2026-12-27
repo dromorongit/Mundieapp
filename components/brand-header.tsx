@@ -4,7 +4,7 @@ export default function BrandHeader() {
   return (
     <div className="flex flex-col items-center gap-3">
       <Image
-        src="/brand/mundieapplogo.png"
+        src="/brand/mundieapplogo-trimmed.png"
         alt="Mundie"
         width={96}
         height={96}

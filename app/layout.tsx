@@ -15,6 +15,14 @@ const geistMono = Geist_Mono({
 export const metadata: Metadata = {
   title: "Mundie",
   description: "A social media platform for students and creators.",
+  icons: {
+    icon: [
+      { url: "/brand/favicon-16x16.png", sizes: "16x16" },
+      { url: "/brand/favicon-32x32.png", sizes: "32x32" },
+    ],
+    apple: "/brand/apple-touch-icon.png",
+  },
+  manifest: "/brand/site.webmanifest",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
