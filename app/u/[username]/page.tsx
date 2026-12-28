@@ -1,7 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { redirect, notFound } from "next/navigation";
-import { getSessionTokenFromRequest } from "@/lib/auth/service";
+import { getSessionTokenFromRequest, getCurrentUser } from "@/lib/auth/service";
 import { getProfileByUsername } from "@/lib/profiles/service";
 import { getDb } from "@/lib/db";
 import { universities } from "@/lib/universities/schema";
@@ -25,6 +25,9 @@ export default async function ProfilePage({
   if (!token) {
     redirect("/auth/login");
   }
+
+  const viewer = await getCurrentUser(token);
+  const currentUserId = viewer?.id ?? null;
 
   const data = await getProfileByUsername(username);
   if (!data) {
@@ -146,6 +149,7 @@ export default async function ProfilePage({
                   key={post.id}
                   post={post}
                   priority={index === 0}
+                  currentUserId={currentUserId}
                   author={{
                     displayName: profile.displayName,
                     username: profile.username,

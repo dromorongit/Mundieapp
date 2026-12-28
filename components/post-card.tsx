@@ -1,5 +1,9 @@
+"use client";
+
 import Link from "next/link";
 import Image from "next/image";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
 import type { Post } from "@/lib/posts/service";
 import Avatar from "@/components/avatar";
 
@@ -10,6 +14,7 @@ type PostCardProps = {
     username: string;
     avatarUrl: string | null;
   } | null;
+  currentUserId?: string | null;
   priority?: boolean;
 };
 
@@ -24,14 +29,44 @@ function formatDate(value: Date | string): string {
 export default function PostCard({
   post,
   author,
+  currentUserId = null,
   priority = false,
 }: PostCardProps) {
+  const router = useRouter();
+  const [confirming, setConfirming] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const isOwn = currentUserId != null && post.authorId === currentUserId;
+
   const initials = author?.displayName
     .split(/\s+/)
     .filter(Boolean)
     .map((word) => word.charAt(0).toUpperCase())
     .slice(0, 2)
     .join("") || "M";
+
+  async function handleDelete() {
+    if (!isOwn) return;
+    setError(null);
+    setDeleting(true);
+    try {
+      const res = await fetch(`/api/posts/${post.id}`, { method: "DELETE" });
+      if (!res.ok) {
+        const body = (await res.json().catch(() => ({}))) as {
+          error?: string;
+        };
+        throw new Error(body.error ?? "Failed to delete post");
+      }
+      router.refresh();
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : "Failed to delete post",
+      );
+    } finally {
+      setDeleting(false);
+      setConfirming(false);
+    }
+  }
 
   return (
     <article className="rounded-lg border border-border bg-card p-4 shadow-sm">
@@ -58,6 +93,16 @@ export default function PostCard({
               </>
             )}
           </div>
+          {isOwn && (
+            <button
+              type="button"
+              aria-label="Delete post"
+              onClick={() => setConfirming(true)}
+              className="ml-auto text-xs text-muted-foreground underline hover:text-destructive"
+            >
+              Delete
+            </button>
+          )}
         </div>
 
         {post.content && (
@@ -80,6 +125,36 @@ export default function PostCard({
           </div>
         )}
       </Link>
+
+      {isOwn && confirming && (
+        <div className="mt-4 rounded-lg border border-border bg-card p-3 shadow-sm">
+          <p className="text-sm text-muted-foreground">
+            Delete this post? This cannot be undone.
+          </p>
+          <div className="mt-3 flex gap-2">
+            <button
+              type="button"
+              onClick={() => setConfirming(false)}
+              className="flex items-center justify-center gap-2 rounded-lg border border-border bg-background px-4 py-2 text-sm font-medium text-foreground shadow-sm hover:bg-accent transition-colors"
+              style={{ minHeight: 36 }}
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              disabled={deleting}
+              onClick={handleDelete}
+              className="flex items-center justify-center gap-2 rounded-lg bg-destructive px-4 py-2 text-sm font-medium text-destructive-foreground shadow-sm hover:bg-destructive/90 transition-colors disabled:opacity-50 disabled:pointer-events-none"
+              style={{ minHeight: 36 }}
+            >
+              {deleting ? "Deleting…" : "Delete"}
+            </button>
+          </div>
+          {error && (
+            <p className="mt-2 text-xs text-destructive">{error}</p>
+          )}
+        </div>
+      )}
     </article>
   );
 }
