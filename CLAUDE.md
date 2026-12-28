@@ -88,6 +88,26 @@ Two states: outline (unloved) and filled orange (loved), same silhouette.
 Files: mundie-love-default.svg and mundie-love-active.svg in /public/icons.
 Use currentColor for the default state. Animate the toggle in under 300ms.
 Button needs aria-label and aria-pressed.
+## Posting UI
+
+- Composer (`components/composer.tsx`, `/compose`): mobile-first form with a
+  `textarea` capped at 500 characters with a live character count, an image
+  input with client-side preview/remove, upload ("Posting…") state, and client
+  + server error messages. Submits `multipart/form-data` to `POST /api/posts`,
+  then opens `/p/[id]`. Linked from the home page as "New post" when logged in;
+  `/compose` is middleware-protected (`middleware.ts:13`).
+- Post card (`components/post-card.tsx`): author avatar, name, date, content,
+  and a lazy-loaded image that reserves its space via stored `width`/`height`
+  (`loading="lazy"`, `unoptimized` for external R2 URLs; `loading="eager"` on
+  first card and on `/p/[id]`).
+- `/p/[id]` (`app/p/[id]/page.tsx`): single post page with author, content, and
+  reserved-space image; 404 via `notFound()` when missing.
+- `/u/[username]` (`app/u/[username]/page.tsx`): lists the profile's posts
+  (cursor pagination, "Load more") alongside the real post count already in
+  `getProfileByUsername` (`lib/profiles/service.ts:134`).
+- `PostMedia` (`lib/posts/service.ts`) carries stored `width`/`height` from the
+  `media` table for image space reservation.
+
 Working style
 Explain your plan before large changes.
 Keep changes small and commit per feature.
