@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import Image from "next/image";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
 import type { Post } from "@/lib/posts/service";
 import Avatar from "@/components/avatar";
@@ -33,6 +33,7 @@ export default function PostCard({
   priority = false,
 }: PostCardProps) {
   const router = useRouter();
+  const pathname = usePathname();
   const [confirming, setConfirming] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -57,14 +58,17 @@ export default function PostCard({
         };
         throw new Error(body.error ?? "Failed to delete post");
       }
-      router.refresh();
+      if (pathname.startsWith("/p/")) {
+        router.push(`/u/${author?.username ?? ""}`);
+      } else {
+        router.refresh();
+      }
     } catch (err) {
       setError(
         err instanceof Error ? err.message : "Failed to delete post",
       );
     } finally {
       setDeleting(false);
-      setConfirming(false);
     }
   }
 
@@ -97,7 +101,10 @@ export default function PostCard({
             <button
               type="button"
               aria-label="Delete post"
-              onClick={() => setConfirming(true)}
+              onClick={(e) => {
+                e.stopPropagation();
+                setConfirming(true);
+              }}
               className="ml-auto text-xs text-muted-foreground underline hover:text-destructive"
             >
               Delete
