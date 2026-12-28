@@ -548,7 +548,7 @@ describe("posts", () => {
       const deletes = sentCommand("DeleteObjectCommand");
       expect(deletes.some((d) => d.input.Key === row!.key)).toBe(true);
 
-      expect(await db.query.media.findFirst({ where: eq(media.postId, post.id) })).toBeNull();
+      expect(await db.query.media.findFirst({ where: eq(media.postId, post.id) })).toBeUndefined();
 
       const res = await callGet(token, post.id);
       expect(res.status).toBe(404);

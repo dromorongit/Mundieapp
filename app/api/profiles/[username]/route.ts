@@ -20,13 +20,17 @@ export async function GET(
     return NextResponse.json({ error: "Profile not found" }, { status: 404 });
   }
 
+  // userId is internal; never expose it on the public profile.
+  const { userId, ...publicProfile } = data.profile;
+  void userId;
+
   return NextResponse.json({
     ...data,
-    profile: data.profile
+    profile: publicProfile
       ? {
-          ...data.profile,
-          avatarUrl: data.profile.avatarKey
-            ? avatarUrl(data.profile.avatarKey)
+          ...publicProfile,
+          avatarUrl: publicProfile.avatarKey
+            ? avatarUrl(publicProfile.avatarKey)
             : null,
         }
       : null,
