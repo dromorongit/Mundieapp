@@ -26,6 +26,8 @@ export type PostMedia = {
   key: string;
   url: string | null;
   kind: string;
+  width: number | null;
+  height: number | null;
 };
 
 export type Post = {
@@ -53,14 +55,26 @@ function decodeCursor(cursor: string): Cursor {
 
 function toPost(
   post: typeof posts.$inferSelect,
-  mediaRow: { key: string; url: string | null; kind: string } | null,
+  mediaRow: {
+    key: string;
+    url: string | null;
+    kind: string;
+    width: number | null;
+    height: number | null;
+  } | null,
 ): Post {
   return {
     id: post.id,
     authorId: post.authorId,
     content: post.content,
     media: mediaRow
-      ? { key: mediaRow.key, url: mediaRow.url, kind: mediaRow.kind }
+      ? {
+          key: mediaRow.key,
+          url: mediaRow.url,
+          kind: mediaRow.kind,
+          width: mediaRow.width ?? null,
+          height: mediaRow.height ?? null,
+        }
       : null,
     createdAt: post.createdAt,
     updatedAt: post.updatedAt,

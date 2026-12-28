@@ -7,13 +7,19 @@ import { getDb } from "@/lib/db";
 import { universities } from "@/lib/universities/schema";
 import { eq } from "drizzle-orm";
 import Avatar from "@/components/avatar";
+import { listPostsByUser, type Post } from "@/lib/posts/service";
+import { avatarUrl } from "@/lib/media/r2";
+import PostCard from "@/components/post-card";
 
 export default async function ProfilePage({
   params,
+  searchParams,
 }: {
   params: Promise<{ username: string }>;
+  searchParams: Promise<{ cursor?: string }>;
 }) {
   const { username } = await params;
+  const { cursor } = await searchParams;
 
   const token = await getSessionTokenFromRequest();
   if (!token) {
@@ -27,7 +33,7 @@ export default async function ProfilePage({
 
   const { profile, counts } = data;
 
-  const avatarUrl = (profile as { avatarUrl?: string | null }).avatarUrl ?? null;
+  const avatarSrc = profile.avatarKey ? avatarUrl(profile.avatarKey) : null;
 
   let universityName: string | null = null;
   if (profile.universityId) {
@@ -48,6 +54,21 @@ export default async function ProfilePage({
     .slice(0, 2)
     .join("") || "M";
 
+  let posts: Post[] = [];
+  let nextCursor: string | null = null;
+  let postsError = false;
+  try {
+    const result = await listPostsByUser({
+      userId: profile.userId,
+      cursor,
+      limit: 10,
+    });
+    posts = result.posts;
+    nextCursor = result.nextCursor;
+  } catch {
+    postsError = true;
+  }
+
   return (
     <div className="min-h-screen bg-background text-foreground">
       <div className="mx-auto max-w-sm px-4 py-6">
@@ -63,7 +84,7 @@ export default async function ProfilePage({
 
         <div className="flex flex-col items-center text-center mb-4">
           <Avatar
-            src={avatarUrl}
+            src={avatarSrc}
             initials={initials}
             size={48}
           />
@@ -107,6 +128,49 @@ export default async function ProfilePage({
             Edit profile
           </Link>
         </div>
+
+        {postsError && (
+          <p className="mt-6 text-sm text-destructive text-center">
+            Could not load posts. Try again later.
+          </p>
+        )}
+
+        {posts.length > 0 && (
+          <section className="mt-8 space-y-3">
+            <h2 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
+              Posts
+            </h2>
+            <div className="space-y-4">
+              {posts.map((post, index) => (
+                <PostCard
+                  key={post.id}
+                  post={post}
+                  priority={index === 0}
+                  author={{
+                    displayName: profile.displayName,
+                    username: profile.username,
+                    avatarUrl: avatarSrc,
+                  }}
+                />
+              ))}
+            </div>
+            {nextCursor && (
+              <Link
+                href={`?cursor=${encodeURIComponent(nextCursor)}`}
+                className="w-full flex items-center justify-center gap-2 rounded-lg border border-border bg-background px-4 py-3 text-sm font-medium text-foreground shadow-sm hover:bg-accent transition-colors"
+                style={{ minHeight: 48 }}
+              >
+                Load more
+              </Link>
+            )}
+          </section>
+        )}
+
+        {posts.length === 0 && !postsError && (
+          <p className="mt-8 text-sm text-muted-foreground text-center">
+            No posts yet.
+          </p>
+        )}
       </div>
     </div>
   );

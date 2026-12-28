@@ -43,6 +43,7 @@ export const MAX_BIO_LENGTH = 160;
 
 export type Profile = {
   id: string;
+  userId: string;
   displayName: string;
   username: string;
   bio: string | null;
@@ -251,6 +252,7 @@ export async function updateProfile(data: {
 function toProfile(row: typeof profiles.$inferSelect): Profile {
   return {
     id: row.id,
+    userId: row.userId,
     displayName: row.displayName,
     username: row.username,
     bio: row.bio,

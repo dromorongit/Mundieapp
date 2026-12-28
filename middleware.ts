@@ -10,7 +10,7 @@ const ALLOWED_WITHOUT_PASSWORD_CHANGE = [
 ];
 
 // Logged-in users without a profile are always sent to onboarding first.
-const PROTECTED_PAGE_PREFIXES = ["/u/", "/profile/edit", "/onboarding"];
+const PROTECTED_PAGE_PREFIXES = ["/u/", "/profile/edit", "/onboarding", "/compose"];
 
 export const runtime = "nodejs";
 

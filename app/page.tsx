@@ -36,6 +36,13 @@ export default async function Home() {
                 {user.email ?? user.phone}
               </p>
             </div>
+            <Link
+              href="/compose"
+              className="flex w-full items-center justify-center gap-2 rounded-lg bg-primary px-4 py-3 text-sm font-medium text-primary-foreground shadow-sm hover:bg-primary/90 transition-colors"
+              style={{ minHeight: 48 }}
+            >
+              New post
+            </Link>
             <LogoutButton />
           </div>
         ) : (
