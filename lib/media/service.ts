@@ -161,11 +161,13 @@ export async function deleteAvatar(userId: string): Promise<void> {
 }
 
 const MAX_POST_IMAGE_BYTES = 10 * 1024 * 1024;
-const POST_IMAGE_MAX_WIDTH = 1600;
+const POST_IMAGE_MAX_WIDTH = 1080;
 
 export async function processPostImage(file: UploadedFile): Promise<{
   buffer: Buffer;
   contentType: string;
+  width: number;
+  height: number;
 }> {
   if (!file.buffer || file.buffer.length === 0) {
     throw new MediaError(400, "Image file is required.");
@@ -176,43 +178,44 @@ export async function processPostImage(file: UploadedFile): Promise<{
 
   assertMagicBytes(file.buffer, file.contentType ?? null);
 
-  let metadata: Awaited<ReturnType<InstanceType<typeof sharp>["metadata"]>>;
-  try {
-    metadata = await sharp(file.buffer).metadata();
-  } catch {
-    throw new MediaError(400, "Image file is not a valid image.");
-  }
-  if (!metadata.format || !VALID_FORMATS.includes(metadata.format)) {
-    throw new MediaError(400, "Image must be a JPEG, PNG, or WebP image.");
-  }
-
-  let processed: Buffer;
+  let processed: {
+    data: Buffer;
+    info: { width: number; height: number };
+  };
   try {
     processed = await sharp(file.buffer)
+      .rotate()
       .resize({
         width: POST_IMAGE_MAX_WIDTH,
         withoutEnlargement: true,
         fit: "inside",
       })
       .webp({ quality: 80, effort: 4 })
-      .toBuffer();
+      .toBuffer({ resolveWithObject: true });
   } catch {
     throw new MediaError(400, "Failed to process image.");
   }
 
-  return { buffer: processed, contentType: "image/webp" };
+  return {
+    buffer: processed.data,
+    contentType: "image/webp",
+    width: processed.info.width ?? 0,
+    height: processed.info.height ?? 0,
+  };
 }
 
 export interface PostImageUploadResult {
   key: string;
   url: string | null;
+  width: number;
+  height: number;
 }
 
 export async function uploadPostImage(
   userId: string,
   file: UploadedFile,
 ): Promise<PostImageUploadResult> {
-  const { buffer, contentType } = await processPostImage(file);
+  const { buffer, contentType, width, height } = await processPostImage(file);
 
   const client = getR2Client();
   const bucket = getR2Bucket();
@@ -223,7 +226,7 @@ export async function uploadPostImage(
   const key = `posts/${userId}/${crypto.randomUUID()}.webp`;
   await putObject(key, buffer, contentType);
 
-  return { key, url: publicUrl(key) };
+  return { key, url: publicUrl(key), width, height };
 }
 
 export async function deletePostImage(key: string): Promise<void> {

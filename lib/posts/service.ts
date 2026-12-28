@@ -74,7 +74,7 @@ export async function createPost(data: {
   uploadImage?: (
     userId: string,
     file: UploadedFile,
-  ) => Promise<{ key: string; url: string | null }>;
+  ) => Promise<{ key: string; url: string | null; width: number; height: number }>;
 }): Promise<Post> {
   const db = getDb({ posts, media });
   if (!db) {
@@ -89,7 +89,12 @@ export async function createPost(data: {
     throw new PostError(400, "A post must have text, an image, or both.");
   }
 
-  let uploaded: { key: string; url: string | null } | null = null;
+  let uploaded: {
+    key: string;
+    url: string | null;
+    width: number;
+    height: number;
+  } | null = null;
   if (data.imageFile) {
     const uploader = data.uploadImage ?? uploadPostImage;
     try {
@@ -108,12 +113,23 @@ export async function createPost(data: {
     .returning();
 
   if (uploaded) {
-    await db.insert(media).values({
-      postId: post.id,
-      kind: "image",
-      key: uploaded.key,
-      url: uploaded.url,
-    });
+    try {
+      await db.insert(media).values({
+        postId: post.id,
+        kind: "image",
+        key: uploaded.key,
+        url: uploaded.url,
+        width: uploaded.width,
+        height: uploaded.height,
+      });
+    } catch (error) {
+      // Don't leave an orphaned image in storage if the media row
+      // cannot be saved.
+      await deletePostImage(uploaded.key).catch(() => {
+        // Best effort.
+      });
+      throw error;
+    }
   }
 
   return toPost(post, uploaded ? { ...uploaded, kind: "image" } : null);

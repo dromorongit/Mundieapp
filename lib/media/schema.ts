@@ -1,4 +1,4 @@
-import { pgTable, uuid, text, timestamp, unique, check } from "drizzle-orm/pg-core";
+import { pgTable, uuid, text, timestamp, integer, unique, check } from "drizzle-orm/pg-core";
 import { sql } from "drizzle-orm";
 import { posts } from "../posts/schema";
 
@@ -10,6 +10,8 @@ export const media = pgTable("media", {
   kind: text("kind").notNull().default("image"),
   key: text("key").notNull(),
   url: text("url"),
+  width: integer("width"),
+  height: integer("height"),
   createdAt: timestamp("created_at", { withTimezone: true })
     .defaultNow()
     .notNull(),
