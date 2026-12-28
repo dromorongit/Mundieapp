@@ -73,6 +73,10 @@ export function getR2PublicUrl(): string | undefined {
 }
 
 export function avatarUrl(key: string): string | null {
+  return publicUrl(key);
+}
+
+export function publicUrl(key: string): string | null {
   const publicUrl = getR2PublicUrl();
   if (!publicUrl) return null;
   return `${publicUrl.replace(/\/$/, "")}/${key}`;

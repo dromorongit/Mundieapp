@@ -6,8 +6,9 @@ import {
   deleteObject,
   getR2Bucket,
   getR2Client,
+  publicUrl,
   putObject,
-} from "./r2";
+} from "@/lib/media/r2";
 import sharp from "sharp";
 
 const MAX_AVATAR_BYTES = 5 * 1024 * 1024;
@@ -157,4 +158,77 @@ export async function deleteAvatar(userId: string): Promise<void> {
       .set({ avatarKey: null, updatedAt: new Date() })
       .where(eq(profiles.userId, userId));
   }
+}
+
+const MAX_POST_IMAGE_BYTES = 10 * 1024 * 1024;
+const POST_IMAGE_MAX_WIDTH = 1600;
+
+export async function processPostImage(file: UploadedFile): Promise<{
+  buffer: Buffer;
+  contentType: string;
+}> {
+  if (!file.buffer || file.buffer.length === 0) {
+    throw new MediaError(400, "Image file is required.");
+  }
+  if ((file.size ?? file.buffer.length) > MAX_POST_IMAGE_BYTES) {
+    throw new MediaError(400, "Image must be at most 10 MB.");
+  }
+
+  assertMagicBytes(file.buffer, file.contentType ?? null);
+
+  let metadata: Awaited<ReturnType<InstanceType<typeof sharp>["metadata"]>>;
+  try {
+    metadata = await sharp(file.buffer).metadata();
+  } catch {
+    throw new MediaError(400, "Image file is not a valid image.");
+  }
+  if (!metadata.format || !VALID_FORMATS.includes(metadata.format)) {
+    throw new MediaError(400, "Image must be a JPEG, PNG, or WebP image.");
+  }
+
+  let processed: Buffer;
+  try {
+    processed = await sharp(file.buffer)
+      .resize({
+        width: POST_IMAGE_MAX_WIDTH,
+        withoutEnlargement: true,
+        fit: "inside",
+      })
+      .webp({ quality: 80, effort: 4 })
+      .toBuffer();
+  } catch {
+    throw new MediaError(400, "Failed to process image.");
+  }
+
+  return { buffer: processed, contentType: "image/webp" };
+}
+
+export interface PostImageUploadResult {
+  key: string;
+  url: string | null;
+}
+
+export async function uploadPostImage(
+  userId: string,
+  file: UploadedFile,
+): Promise<PostImageUploadResult> {
+  const { buffer, contentType } = await processPostImage(file);
+
+  const client = getR2Client();
+  const bucket = getR2Bucket();
+  if (!client || !bucket) {
+    throw new MediaError(500, "Image storage is not configured on this server.");
+  }
+
+  const key = `posts/${userId}/${crypto.randomUUID()}.webp`;
+  await putObject(key, buffer, contentType);
+
+  return { key, url: publicUrl(key) };
+}
+
+export async function deletePostImage(key: string): Promise<void> {
+  await deleteObject(key).catch(() => {
+    // Best effort: a delete must not fail because removing the image from
+    // storage failed.
+  });
 }

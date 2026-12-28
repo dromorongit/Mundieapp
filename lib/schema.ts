@@ -5,4 +5,5 @@ export * from "./auth/schema";
 export * from "./universities/schema";
 export * from "./profiles/schema";
 export * from "./posts/schema";
+export * from "./media/schema";
 export * from "./graph/schema";
