@@ -74,44 +74,41 @@ export default function PostCard({
 
   return (
     <article className="rounded-lg border border-border bg-card p-4 shadow-sm">
-      <Link href={`/p/${post.id}`} className="block">
-        <div className="flex gap-3">
-          <Avatar
-            src={author?.avatarUrl ?? null}
-            initials={initials}
-            size={32}
-            ariaLabel={`${author?.displayName ?? "Author"} avatar`}
-          />
-          <div className="flex flex-col leading-none">
-            {author && (
-              <>
-                <Link
-                  href={`/u/${author.username}`}
-                  className="text-sm font-semibold"
-                >
-                  {author.displayName}
-                </Link>
-                <span className="mt-0.5 text-xs text-muted-foreground">
-                  {formatDate(post.createdAt)}
-                </span>
-              </>
-            )}
-          </div>
-          {isOwn && (
-            <button
-              type="button"
-              aria-label="Delete post"
-              onClick={(e) => {
-                e.stopPropagation();
-                setConfirming(true);
-              }}
-              className="ml-auto text-xs text-muted-foreground underline hover:text-destructive"
-            >
-              Delete
-            </button>
+      <div className="flex gap-3">
+        <Avatar
+          src={author?.avatarUrl ?? null}
+          initials={initials}
+          size={32}
+          ariaLabel={`${author?.displayName ?? "Author"} avatar`}
+        />
+        <div className="flex flex-col leading-none">
+          {author && (
+            <>
+              <Link
+                href={`/u/${author.username}`}
+                className="text-sm font-semibold"
+              >
+                {author.displayName}
+              </Link>
+              <span className="mt-0.5 text-xs text-muted-foreground">
+                {formatDate(post.createdAt)}
+              </span>
+            </>
           )}
         </div>
+        {isOwn && (
+          <button
+            type="button"
+            aria-label="Delete post"
+            onClick={() => setConfirming(true)}
+            className="ml-auto text-xs text-muted-foreground underline hover:text-destructive"
+          >
+            Delete
+          </button>
+        )}
+      </div>
 
+      <Link href={`/p/${post.id}`} className="block">
         {post.content && (
           <p className="mt-3 text-sm break-words">{post.content}</p>
         )}
