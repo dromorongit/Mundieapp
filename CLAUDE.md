@@ -131,6 +131,27 @@ Button needs aria-label and aria-pressed.
   university peers excluding the viewer and followed users.
 - API: `GET /api/people/university` (auth required) serves `getPeopleAtUniversity`.
 
+## Feed
+
+- API (logged-in only, no email/phone in responses): `GET /api/feed/following`
+  returns the viewer's own posts plus posts from people they follow; `GET
+  /api/feed/campus` returns all posts from the viewer's university (including the
+  viewer). Both are newest-first by `(created_at, id)`, default 10 per page
+  (max 100), with a cursor on `(created_at, id)` so nothing repeats or is
+  skipped (including close timestamps). Each response includes the post author
+  (display name, username, avatar URL) resolved in one batched profiles query;
+  no query per post, no Redis.
+- Service: `lib/feed/service.ts` (`listFollowingFeed`, `listCampusFeed`).
+  Indexes: `posts(author_id, created_at desc, id desc)` and
+  `profiles(university_id)` (migration `0009_lyrical_jocasta.sql`).
+- Home page (`app/page.tsx`, logged-in): chronological feed with `Following` and
+  `Campus` tabs, reusing `PostCard`. Skeleton loaders, IntersectionObserver
+  infinite scroll with a "Load more" fallback, and empty/error/retry states.
+  Following-empty shows "People at your university"; Campus with no university
+  prompts to add one. Tabs and "New post" sit in a bottom bar for phone
+  reachability; the active tab is kept in the URL (`?tab=`) so back restores tab
+  and scroll position. Images are lazy-loaded with reserved space (PostCard).
+
 Working style
 Explain your plan before large changes.
 Keep changes small and commit per feature.
@@ -140,7 +161,8 @@ Ask before adding new dependencies or features not listed above.
 ## Verification
 - `npm run lint` — eslint (0 errors required; warnings acceptable)
 - `npm test` — Vitest against `TEST_DATABASE_URL` only (never `DATABASE_URL`).
-  Test files in `tests/auth/`, `tests/profiles/`, and `tests/graph/`.
+  Test files in `tests/auth/`, `tests/profiles/`, `tests/graph/`,
+  `tests/posts/`, and `tests/feed/`.
 - `npm run build` — Next.js production build (includes TypeScript check)
 - `npm run db:migrate` — drizzle-kit migrate; must apply cleanly against the live/test database
 - Production start: `npm run start` runs `db:migrate` then `next start` (see `package.json`), so migrations apply on each Railway boot against `DATABASE_URL`
