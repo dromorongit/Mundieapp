@@ -9,7 +9,9 @@ import { eq } from "drizzle-orm";
 import Avatar from "@/components/avatar";
 import { listPostsByUser, type Post } from "@/lib/posts/service";
 import { avatarUrl } from "@/lib/media/r2";
+import { isFollowing } from "@/lib/graph/service";
 import PostCard from "@/components/post-card";
+import FollowButton from "@/components/follow-button";
 
 export default async function ProfilePage({
   params,
@@ -35,6 +37,11 @@ export default async function ProfilePage({
   }
 
   const { profile, counts } = data;
+
+  const viewerFollowsProfile =
+    currentUserId != null && currentUserId !== profile.userId
+      ? await isFollowing(currentUserId, profile.userId).catch(() => false)
+      : false;
 
   const avatarSrc = profile.avatarKey ? avatarUrl(profile.avatarKey) : null;
 
@@ -112,24 +119,37 @@ export default async function ProfilePage({
             <p className="text-sm font-semibold">{counts.posts}</p>
             <p className="text-xs text-muted-foreground">Posts</p>
           </div>
-          <div>
+          <Link
+            href={`/u/${profile.username}/followers`}
+            className="flex flex-col gap-1"
+          >
             <p className="text-sm font-semibold">{counts.followers}</p>
             <p className="text-xs text-muted-foreground">Followers</p>
-          </div>
-          <div>
+          </Link>
+          <Link
+            href={`/u/${profile.username}/following`}
+            className="flex flex-col gap-1"
+          >
             <p className="text-sm font-semibold">{counts.following}</p>
             <p className="text-xs text-muted-foreground">Following</p>
-          </div>
+          </Link>
         </div>
 
         <div className="space-y-3">
-          <Link
-            href="/profile/edit"
-            className="w-full flex items-center justify-center gap-2 rounded-lg border border-border bg-background px-4 py-3 text-sm font-medium text-foreground shadow-sm hover:bg-accent transition-colors"
-            style={{ minHeight: 48 }}
-          >
-            Edit profile
-          </Link>
+          {currentUserId != null && currentUserId === profile.userId ? (
+            <Link
+              href="/profile/edit"
+              className="w-full flex items-center justify-center gap-2 rounded-lg border border-border bg-background px-4 py-3 text-sm font-medium text-foreground shadow-sm hover:bg-accent transition-colors"
+              style={{ minHeight: 48 }}
+            >
+              Edit profile
+            </Link>
+          ) : (
+            <FollowButton
+              followingId={profile.userId}
+              initialFollowing={viewerFollowsProfile}
+            />
+          )}
         </div>
 
         {postsError && (

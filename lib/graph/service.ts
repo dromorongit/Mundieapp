@@ -1,4 +1,4 @@
-import { and, desc, eq, lt, or } from "drizzle-orm";
+import { and, desc, eq, inArray, lt, or } from "drizzle-orm";
 import { getDb } from "@/lib/db";
 import { follows } from "./schema";
 import { profiles } from "../profiles/schema";
@@ -204,6 +204,34 @@ export async function getFollowers(data: {
   };
 }
 
+// Returns the subset of followingIds that the follower already follows.
+export async function getFollowingStatus(data: {
+  followerId: string;
+  followingIds: string[];
+}): Promise<Set<string>> {
+  const db = getDb({ follows });
+  if (!db) {
+    return new Set();
+  }
+
+  if (data.followingIds.length === 0) {
+    return new Set();
+  }
+
+  const rows = await db
+    .select({ followingId: follows.followingId })
+    .from(follows)
+    .where(
+      and(
+        eq(follows.followerId, data.followerId),
+        inArray(follows.followingId, data.followingIds),
+      ),
+    );
+
+  return new Set(rows.map((row) => row.followingId));
+}
+
+// Returns the list of users the given user follows, newest first.
 export async function getFollowing(data: {
   userId: string;
   cursor?: string | null;

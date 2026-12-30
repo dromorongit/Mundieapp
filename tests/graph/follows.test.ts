@@ -6,6 +6,7 @@ import { POST as followHandler } from "@/app/api/follows/route";
 import { DELETE as unfollowHandler } from "@/app/api/follows/[followingId]/route";
 import { GET as followersHandler } from "@/app/api/follows/followers/[userId]/route";
 import { GET as followingHandler } from "@/app/api/follows/following/[userId]/route";
+import { getFollowingStatus } from "@/lib/graph/service";
 import { truncateTables } from "@/tests/setup";
 
 vi.mock("next/headers", () => ({
@@ -275,5 +276,55 @@ describe("follows", () => {
 
     const following = await listFollowing(token, userId);
     expect((await json(following)).users).toEqual([]);
+  });
+});
+
+describe("getFollowingStatus", () => {
+  beforeEach(async () => {
+    await truncateTables();
+  });
+
+  afterEach(async () => {
+    await truncateTables();
+  });
+
+  it("returns an empty set when the user follows no one", async () => {
+    const { token, userId } = await signup("a@example.com");
+    await onboard(token, "aauser");
+
+    const result = await getFollowingStatus({
+      followerId: userId,
+      followingIds: ["00000000-0000-0000-0000-000000000002"],
+    });
+    expect(result).toEqual(new Set());
+  });
+
+  it("returns only the ids the user follows", async () => {
+    const { token: tokenA, userId: userIdA } = await signup("a@example.com");
+    const { userId: userIdB } = await signup("b@example.com");
+    const { userId: userIdC } = await signup("c@example.com");
+    await onboard(tokenA, "aauser");
+    await onboard("dummy", "bbuser");
+    await onboard("dummy", "ccuser");
+
+    await follow(tokenA, userIdB);
+
+    const result = await getFollowingStatus({
+      followerId: userIdA,
+      followingIds: [userIdB, userIdC],
+    });
+    expect(result.has(userIdB)).toBe(true);
+    expect(result.has(userIdC)).toBe(false);
+  });
+
+  it("returns an empty set when given no ids", async () => {
+    const { token, userId } = await signup("a@example.com");
+    await onboard(token, "aauser");
+
+    const result = await getFollowingStatus({
+      followerId: userId,
+      followingIds: [],
+    });
+    expect(result).toEqual(new Set());
   });
 });
