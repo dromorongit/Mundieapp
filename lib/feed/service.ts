@@ -5,6 +5,7 @@ import { media } from "../media/schema";
 import { profiles } from "../profiles/schema";
 import { follows } from "../graph/schema";
 import type { Post } from "../posts/service";
+import { avatarUrl } from "../media/r2";
 
 const DEFAULT_LIMIT = 10;
 const MAX_LIMIT = 100;
@@ -87,11 +88,49 @@ function toPostPage(
   });
 }
 
+export type FeedAuthor = {
+  displayName: string;
+  username: string;
+  avatarUrl: string | null;
+};
+
+export type FeedPost = Post & {
+  author: FeedAuthor | null;
+};
+
+async function attachAuthors(
+  db: ReturnType<typeof getDb>,
+  page: typeof posts.$inferSelect[],
+): Promise<Map<string, FeedAuthor>> {
+  if (!db || page.length === 0) return new Map();
+  const authorIds = [...new Set(page.map((post) => post.authorId))];
+  const rows = await db
+    .select({
+      userId: profiles.userId,
+      displayName: profiles.displayName,
+      username: profiles.username,
+      avatarKey: profiles.avatarKey,
+    })
+    .from(profiles)
+    .where(inArray(profiles.userId, authorIds));
+  const byUser = new Map<string, FeedAuthor>(
+    rows.map((row: typeof profiles.$inferSelect) => [
+      row.userId,
+      {
+        displayName: row.displayName,
+        username: row.username,
+        avatarUrl: row.avatarKey ? avatarUrl(row.avatarKey) : null,
+      },
+    ]),
+  );
+  return byUser;
+}
+
 export async function listFollowingFeed(data: {
   viewerId: string;
   cursor?: string | null;
   limit?: number;
-}): Promise<{ posts: Post[]; nextCursor: string | null }> {
+}): Promise<{ posts: FeedPost[]; nextCursor: string | null }> {
   const db = getDb({ posts, media, follows, profiles });
   if (!db) {
     throw new FeedError(500, "Database is not available.");
@@ -132,6 +171,7 @@ export async function listFollowingFeed(data: {
   const page = rows.slice(0, limit);
 
   const mediaByPost = await fetchMediaPage(db, page);
+  const byUser = await attachAuthors(db, page);
 
   if (hasMore) {
     last = {
@@ -141,7 +181,10 @@ export async function listFollowingFeed(data: {
   }
 
   return {
-    posts: toPostPage(page, mediaByPost),
+    posts: toPostPage(page, mediaByPost).map((post) => ({
+      ...post,
+      author: byUser.get(post.authorId) ?? null,
+    })),
     nextCursor: last ? encodeCursor(last) : null,
   };
 }
@@ -150,7 +193,7 @@ export async function listCampusFeed(data: {
   viewerId: string;
   cursor?: string | null;
   limit?: number;
-}): Promise<{ posts: Post[]; nextCursor: string | null }> {
+}): Promise<{ posts: FeedPost[]; nextCursor: string | null }> {
   const db = getDb({ posts, media, profiles, follows });
   if (!db) {
     throw new FeedError(500, "Database is not available.");
@@ -198,6 +241,7 @@ export async function listCampusFeed(data: {
   const page = rows.slice(0, limit);
 
   const mediaByPost = await fetchMediaPage(db, page);
+  const byUser = await attachAuthors(db, page);
 
   if (hasMore) {
     last = {
@@ -207,7 +251,10 @@ export async function listCampusFeed(data: {
   }
 
   return {
-    posts: toPostPage(page, mediaByPost),
+    posts: toPostPage(page, mediaByPost).map((post) => ({
+      ...post,
+      author: byUser.get(post.authorId) ?? null,
+    })),
     nextCursor: last ? encodeCursor(last) : null,
   };
 }
