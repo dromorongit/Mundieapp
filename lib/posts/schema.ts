@@ -1,4 +1,4 @@
-import { pgTable, uuid, text, timestamp, check } from "drizzle-orm/pg-core";
+import { pgTable, uuid, text, timestamp, check, index } from "drizzle-orm/pg-core";
 import { sql } from "drizzle-orm";
 import { users } from "../auth/schema";
 
@@ -19,4 +19,7 @@ export const posts = pgTable("posts", {
     "posts_content_max_length",
     sql`${table.content} IS NULL OR length(${table.content}) <= 500`,
   ),
+  authorCreatedAtIdIdx: index(
+    "posts_author_created_at_id_idx",
+  ).on(table.authorId, table.createdAt.desc(), table.id.desc()),
 }));

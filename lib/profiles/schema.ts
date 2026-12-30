@@ -1,4 +1,4 @@
-import { pgTable, uuid, text, timestamp, check, unique } from "drizzle-orm/pg-core";
+import { pgTable, uuid, text, timestamp, check, unique, index } from "drizzle-orm/pg-core";
 import { sql } from "drizzle-orm";
 import { users } from "../auth/schema";
 import { universities } from "../universities/schema";
@@ -40,4 +40,5 @@ export const profiles = pgTable("profiles", {
     "profiles_bio_max_length",
     sql`${table.bio} IS NULL OR length(${table.bio}) <= 160`,
   ),
+  universityIdIdx: index("profiles_university_id_idx").on(table.universityId),
 }));
