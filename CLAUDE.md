@@ -108,6 +108,29 @@ Button needs aria-label and aria-pressed.
 - `PostMedia` (`lib/posts/service.ts`) carries stored `width`/`height` from the
   `media` table for image space reservation.
 
+## Follow UI
+
+- Follow button (`components/follow-button.tsx`): Follow/Following toggle with
+  `aria-pressed`, 44px min tap target, optimistic toggle, loading state
+  ("Following…"/"Unfollowing…", disabled), and error state with `role="alert"`
+  plus automatic rollback. Never renders on the viewer's own profile.
+- Follow list item (`components/follow-list-item.tsx`): avatar+name link with a
+  follow button placed outside the link.
+- Profile page (`app/u/[username]/page.tsx`): shows the Follow button only for
+  other users (Edit profile for self). Follower/following counts link to the
+  list pages.
+- Followers page (`app/u/[username]/followers/page.tsx`) and Following page
+  (`app/u/[username]/following/page.tsx`): paginated cursor lists ("Load more")
+  with a follow button on each row.
+- Home page (`app/page.tsx`): "People at your university" section for logged-in
+  users with a university: up to 10 people excluding the viewer and people they
+  already follow, each with a follow button, plus a paginated "See more" link.
+  Users without a university are prompted to add one via `/profile/edit`.
+- Graph service (`lib/graph/service.ts`): `getFollowingStatus` returns the
+  subset of ids the viewer follows; `getPeopleAtUniversity` returns paginated
+  university peers excluding the viewer and followed users.
+- API: `GET /api/people/university` (auth required) serves `getPeopleAtUniversity`.
+
 Working style
 Explain your plan before large changes.
 Keep changes small and commit per feature.
@@ -116,7 +139,8 @@ Ask before adding new dependencies or features not listed above.
 
 ## Verification
 - `npm run lint` — eslint (0 errors required; warnings acceptable)
-- `npm test` — Vitest against `TEST_DATABASE_URL` only (never `DATABASE_URL`). Test files in `tests/auth/` and `tests/profiles/`.
+- `npm test` — Vitest against `TEST_DATABASE_URL` only (never `DATABASE_URL`).
+  Test files in `tests/auth/`, `tests/profiles/`, and `tests/graph/`.
 - `npm run build` — Next.js production build (includes TypeScript check)
 - `npm run db:migrate` — drizzle-kit migrate; must apply cleanly against the live/test database
 - Production start: `npm run start` runs `db:migrate` then `next start` (see `package.json`), so migrations apply on each Railway boot against `DATABASE_URL`
