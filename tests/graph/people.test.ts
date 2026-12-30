@@ -4,7 +4,6 @@ import { POST as signupHandler } from "@/app/api/auth/signup/route";
 import { POST as onboardingHandler } from "@/app/api/profiles/onboarding/route";
 import { POST as followHandler } from "@/app/api/follows/route";
 import { GET as peopleHandler } from "@/app/api/people/university/route";
-import { getPeopleAtUniversity } from "@/lib/graph/service";
 import { db, truncateTables } from "@/tests/setup";
 import { universities } from "@/lib/universities/schema";
 import { eq } from "drizzle-orm";
@@ -95,7 +94,7 @@ describe("people at university", () => {
   });
 
   it("returns an empty list when the viewer has no university", async () => {
-    const { token, userId } = await signup("a@example.com");
+    const { token } = await signup("a@example.com");
     await onboard(token, "aauser");
 
     const res = await listPeople(token);
@@ -107,7 +106,7 @@ describe("people at university", () => {
 
   it("returns people at the same university, excluding self and followed users", async () => {
     const universityId = await insertUniversity();
-    const { token: tokenA, userId: userIdA } = await signup("a@example.com");
+    const { token: tokenA } = await signup("a@example.com");
     const { token: tokenB, userId: userIdB } = await signup("b@example.com");
     const { token: tokenC, userId: userIdC } = await signup("c@example.com");
     await onboard(tokenA, "aauser", universityId);
@@ -127,7 +126,7 @@ describe("people at university", () => {
   it("excludes people at other universities", async () => {
     const universityId = await insertUniversity();
     const otherId = await insertUniversity("Other University");
-    const { token: tokenA, userId: userIdA } = await signup("a@example.com");
+    const { token: tokenA } = await signup("a@example.com");
     const { userId: userIdB } = await signup("b@example.com");
     await onboard(tokenA, "aauser", universityId);
     await onboard("dummy", "bbuser", otherId);
@@ -141,7 +140,7 @@ describe("people at university", () => {
 
   it("paginates with cursor", async () => {
     const universityId = await insertUniversity();
-    const { token: tokenA, userId: userIdA } = await signup("a@example.com");
+    const { token: tokenA } = await signup("a@example.com");
     await onboard(tokenA, "aauser", universityId);
     const targets: string[] = [];
     for (let i = 0; i < 3; i++) {

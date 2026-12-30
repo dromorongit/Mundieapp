@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { requireAuth, checkRateLimit } from "@/lib/auth/service";
 import { followUser, GraphError } from "@/lib/graph/service";
 
-const FOLLOW_RATE_LIMIT = 20;
+const FOLLOW_RATE_LIMIT = 60;
 
 export async function POST(req: Request) {
   let user;

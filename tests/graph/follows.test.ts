@@ -246,7 +246,7 @@ describe("follows", () => {
     const { userId: userIdB } = await signup("b@example.com", "Pass1234!");
     await onboard("dummy", "bbuser");
 
-    for (let i = 0; i < 20; i++) {
+    for (let i = 0; i < 60; i++) {
       const res = await follow(tokenA, userIdB);
       expect(res.status).toBe(201);
     }
