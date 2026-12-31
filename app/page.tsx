@@ -236,10 +236,10 @@ export default function Home() {
             type="button"
             onClick={() => handleTabChange(t.id)}
             aria-pressed={tab === t.id}
-            className={`flex-1 px-3 py-2 text-xs font-medium transition-colors ${
+            className={`flex-1 px-3 py-2 text-xs font-medium text-center border-b-2 transition-colors ${
               tab === t.id
-                ? "bg-primary text-primary-foreground shadow-sm"
-                : "text-muted-foreground hover:bg-accent"
+                ? "border-primary text-primary"
+                : "border-transparent text-muted-foreground hover:text-foreground"
             }`}
             style={{ minHeight: 36 }}
           >
@@ -370,17 +370,19 @@ export default function Home() {
 
         {!error && posts.length > 0 ? (
           <>
-            {posts.map((post) => (
-              <PostCard
-                key={post.id}
-                post={post}
-                author={post.author}
-                currentUserId={user?.id ?? null}
-              />
-            ))}
+            <div className="px-4 space-y-4">
+              {posts.map((post) => (
+                <PostCard
+                  key={post.id}
+                  post={post}
+                  author={post.author}
+                  currentUserId={user?.id ?? null}
+                />
+              ))}
+            </div>
             <div ref={sentinelRef} />
             {nextCursor && !moreLoading && (
-              <div className="p-4">
+              <div className="px-4">
                 <button
                   type="button"
                   onClick={loadMore}

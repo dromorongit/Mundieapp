@@ -3,6 +3,7 @@
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
+import { LuTrash2 } from "react-icons/lu";
 import { useState } from "react";
 import type { Post } from "@/lib/posts/service";
 import Avatar from "@/components/avatar";
@@ -24,6 +25,22 @@ function formatDate(value: Date | string): string {
     day: "numeric",
     year: "numeric",
   });
+}
+
+function formatRelativeTime(value: Date | string): string {
+  const date = new Date(value);
+  const now = Date.now();
+  const totalSeconds = Math.floor((date.getTime() - now) / 1000);
+  const abs = Math.abs(totalSeconds);
+  const sign = totalSeconds < 0 ? "-" : "";
+  if (abs < 60) return "0m";
+  const minutes = Math.floor(abs / 60);
+  if (minutes < 60) return `${sign}${minutes}m`;
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return `${sign}${hours}h`;
+  const days = Math.floor(hours / 24);
+  if (days < 7) return `${sign}${days}d`;
+  return formatDate(date);
 }
 
 export default function PostCard({
@@ -73,48 +90,52 @@ export default function PostCard({
   }
 
   return (
-    <article className="rounded-lg border border-border bg-card p-4 shadow-sm">
-      <div className="flex gap-3">
-        <Avatar
-          src={author?.avatarUrl ?? null}
-          initials={initials}
-          size={32}
-          ariaLabel={`${author?.displayName ?? "Author"} avatar`}
-        />
-        <div className="flex flex-col leading-none">
-          {author && (
-            <>
-              <Link
-                href={`/u/${author.username}`}
-                className="text-sm font-semibold"
-              >
+    <article className="rounded-xl border border-border bg-card p-4 shadow-sm">
+      <div className="flex items-start gap-3">
+        {author ? (
+          <Link href={`/u/${author.username}`} className="flex items-start gap-3">
+            <Avatar
+              src={author.avatarUrl ?? null}
+              initials={initials}
+              size={32}
+              ariaLabel={`${author.displayName} avatar`}
+            />
+            <div className="flex flex-col leading-none">
+              <span className="text-sm font-semibold">
                 {author.displayName}
-              </Link>
-              <span className="mt-0.5 text-xs text-muted-foreground">
-                {formatDate(post.createdAt)}
               </span>
-            </>
-          )}
-        </div>
+              <span className="mt-0.5 text-xs text-muted-foreground">
+                @{author.username} · {formatRelativeTime(post.createdAt)}
+              </span>
+            </div>
+          </Link>
+        ) : (
+          <span className="mt-0.5 text-xs text-muted-foreground">
+            {formatRelativeTime(post.createdAt)}
+          </span>
+        )}
         {isOwn && (
           <button
             type="button"
             aria-label="Delete post"
             onClick={() => setConfirming(true)}
-            className="ml-auto text-xs text-muted-foreground underline hover:text-destructive"
+            className="ml-auto p-2 text-muted-foreground hover:text-destructive transition-colors"
+            style={{ minHeight: 44, minWidth: 44 }}
           >
-            Delete
+            <LuTrash2 size="16" stroke="1.5" />
           </button>
         )}
       </div>
 
       <Link href={`/p/${post.id}`} className="block">
         {post.content && (
-          <p className="mt-3 text-sm break-words">{post.content}</p>
+          <p className="mt-3 text-base leading-relaxed break-words">
+            {post.content}
+          </p>
         )}
 
         {post.media && post.media.url && (
-          <div className="mt-3 rounded-lg border border-border overflow-hidden">
+          <div className="mt-3 rounded-xl border border-border overflow-hidden">
             <Image
               src={post.media.url}
               alt="Post image"
@@ -123,7 +144,7 @@ export default function PostCard({
               loading={priority ? "eager" : "lazy"}
               decoding="async"
               sizes="(max-width: 640px) 100vw, 480px"
-              className="w-full h-auto object-cover"
+              className="w-full h-auto object-cover block"
               unoptimized
             />
           </div>

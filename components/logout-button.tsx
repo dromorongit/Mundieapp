@@ -2,8 +2,13 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { cn } from "@/lib/utils";
 
-export default function LogoutButton() {
+type LogoutButtonProps = {
+  className?: string;
+};
+
+export default function LogoutButton({ className }: LogoutButtonProps) {
   const [loading, setLoading] = useState(false);
   const router = useRouter();
 
@@ -21,9 +26,14 @@ export default function LogoutButton() {
   return (
     <button
       type="button"
+      aria-label="Log out"
       onClick={handleLogout}
       disabled={loading}
-      className="w-full flex items-center justify-center gap-2 rounded-lg border border-input bg-background px-4 py-3 text-sm font-medium text-foreground shadow-sm hover:bg-accent transition-colors disabled:opacity-70 disabled:cursor-not-allowed"
+      className={cn(
+        "flex items-center justify-center gap-2 rounded-lg px-4 py-3 text-sm font-medium shadow-sm disabled:opacity-70 disabled:cursor-not-allowed transition-colors",
+        "border border-input bg-background text-foreground hover:bg-accent",
+        className,
+      )}
       style={{ minHeight: 44 }}
     >
       {loading ? "Logging out..." : "Log out"}

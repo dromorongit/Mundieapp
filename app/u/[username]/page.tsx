@@ -1,5 +1,6 @@
 import { redirect, notFound } from "next/navigation";
 import Link from "next/link";
+import { LuBuilding } from "react-icons/lu";
 import { getSessionTokenFromRequest, getCurrentUser } from "@/lib/auth/service";
 import LoggedInLayout from "@/components/logged-in-layout";
 import LogoutButton from "@/components/logout-button";
@@ -80,71 +81,80 @@ export default async function ProfilePage({
     postsError = true;
   }
 
+  const isOwn = currentUserId != null && currentUserId === profile.userId;
+
   return (
     <LoggedInLayout showBack>
       <div className="mx-auto max-w-sm px-4 py-6">
-        <div className="flex flex-col items-center text-center mb-4">
-          <Avatar
-            src={avatarSrc}
-            initials={initials}
-            size={48}
-          />
-          <h1 className="text-xl font-semibold tracking-tight">
-            {profile.displayName}
-          </h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            @{profile.username}
-          </p>
-          {profile.bio && (
-            <p className="mt-2 text-sm break-words">{profile.bio}</p>
-          )}
-          {universityName && (
-            <p className="mt-1 text-xs text-muted-foreground">
-              {universityName}
-            </p>
-          )}
-        </div>
-
-        <div className="grid grid-cols-3 gap-4 border-b border-border pb-4 mb-6 text-center">
-          <div>
-            <p className="text-sm font-semibold">{counts.posts}</p>
-            <p className="text-xs text-muted-foreground">Posts</p>
+        <div className="mb-6">
+          <div className="flex flex-col items-center text-center sm:flex-row sm:items-start sm:text-left gap-4">
+            <Link href={`/u/${profile.username}`} className="flex-shrink-0">
+              <Avatar
+                src={avatarSrc}
+                initials={initials}
+                size={48}
+                ariaLabel={`${profile.displayName} avatar`}
+              />
+            </Link>
+            <div className="flex-1 min-w-0">
+              <div className="grid grid-cols-3 gap-3 text-center border-b border-border pb-4 mb-4">
+                <div>
+                  <p className="text-sm font-semibold">{counts.posts}</p>
+                  <p className="text-xs text-muted-foreground">Posts</p>
+                </div>
+                <Link
+                  href={`/u/${profile.username}/followers`}
+                  className="flex flex-col gap-1"
+                >
+                  <p className="text-sm font-semibold">{counts.followers}</p>
+                  <p className="text-xs text-muted-foreground">Followers</p>
+                </Link>
+                <Link
+                  href={`/u/${profile.username}/following`}
+                  className="flex flex-col gap-1"
+                >
+                  <p className="text-sm font-semibold">{counts.following}</p>
+                  <p className="text-xs text-muted-foreground">Following</p>
+                </Link>
+              </div>
+              <h1 className="text-xl font-semibold tracking-tight">
+                {profile.displayName}
+              </h1>
+              <p className="mt-1 text-sm text-muted-foreground">
+                @{profile.username}
+              </p>
+              {profile.bio && (
+                <p className="mt-3 text-sm break-words">{profile.bio}</p>
+              )}
+              {universityName && (
+                <p className="mt-2 inline-flex items-center gap-1.5 text-xs text-muted-foreground">
+                  <LuBuilding size="14" stroke="1.5" />
+                  {universityName}
+                </p>
+              )}
+            </div>
           </div>
-          <Link
-            href={`/u/${profile.username}/followers`}
-            className="flex flex-col gap-1"
-          >
-            <p className="text-sm font-semibold">{counts.followers}</p>
-            <p className="text-xs text-muted-foreground">Followers</p>
-          </Link>
-          <Link
-            href={`/u/${profile.username}/following`}
-            className="flex flex-col gap-1"
-          >
-            <p className="text-sm font-semibold">{counts.following}</p>
-            <p className="text-xs text-muted-foreground">Following</p>
-          </Link>
         </div>
 
-        <div className="space-y-3">
-        {currentUserId != null && currentUserId === profile.userId ? (
-          <div className="space-y-2">
+        {isOwn ? (
+          <div className="grid grid-cols-2 gap-3 mb-6">
             <Link
               href="/profile/edit"
-              className="w-full flex items-center justify-center gap-2 rounded-lg border border-border bg-background px-4 py-3 text-sm font-medium text-foreground shadow-sm hover:bg-accent transition-colors"
-              style={{ minHeight: 48 }}
+              className="flex items-center justify-center gap-2 rounded-lg border border-input bg-background px-4 py-3 text-sm font-medium text-foreground shadow-sm hover:bg-accent transition-colors"
+              style={{ minHeight: 44 }}
             >
               Edit profile
             </Link>
-            <LogoutButton />
+            <LogoutButton
+              className="border-0 bg-transparent text-muted-foreground hover:bg-accent"
+            />
           </div>
         ) : (
-            <FollowButton
-              followingId={profile.userId}
-              initialFollowing={viewerFollowsProfile}
-            />
-          )}
-        </div>
+          <FollowButton
+            followingId={profile.userId}
+            initialFollowing={viewerFollowsProfile}
+          />
+        )}
 
         {postsError && (
           <p className="mt-6 text-sm text-destructive text-center">
@@ -185,9 +195,22 @@ export default async function ProfilePage({
         )}
 
         {posts.length === 0 && !postsError && (
-          <p className="mt-8 text-sm text-muted-foreground text-center">
-            No posts yet.
-          </p>
+          <div className="mt-8 p-6 text-center rounded-xl border border-border bg-accent/50">
+            <p className="text-sm text-muted-foreground">
+              {isOwn
+                ? "No posts yet. Be the first to share."
+                : "No posts yet."}
+            </p>
+            {isOwn && (
+              <Link
+                href="/compose"
+                className="mt-4 inline-flex items-center justify-center gap-2 rounded-lg border border-border bg-background px-4 py-2 text-sm font-medium text-foreground shadow-sm hover:bg-accent transition-colors"
+                style={{ minHeight: 36 }}
+              >
+                Create post
+              </Link>
+            )}
+          </div>
         )}
       </div>
     </LoggedInLayout>
