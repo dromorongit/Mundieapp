@@ -53,7 +53,7 @@ Auth: sign up, log in, log out, sessions, verification fields and flags, admin p
 Profiles and universities: display name, @username, avatar, bio, university. Seed a list of Ghanaian universities. Profile page with post and follower counts.
 Posting: text and image posts. Compress images on upload. Store in R2/S3.
 Follow system: follow/unfollow, followers and following lists, "people at your university" suggestions.
-Feed: chronological feed of followed users, plus a campus feed for the user's university. Skeleton loaders and infinite scroll.
+Feed: an all-users feed as the default home tab, plus a following feed and a campus feed for the user's university. Tab order: All, Following, Campus. Skeleton loaders and infinite scroll.
 Love and comments: love button (placeholder icon first), comments with at most one level of replies.
 Notifications: in-app for follows, loves, and comments.
 Safety: report post, report user, block, and a simple admin review page.
@@ -151,6 +151,12 @@ Button needs aria-label and aria-pressed.
   prompts to add one. Tabs and "New post" sit in a bottom bar for phone
   reachability; the active tab is kept in the URL (`?tab=`) so back restores tab
   and scroll position. Images are lazy-loaded with reserved space (PostCard).
+- Default tab: `All`. Tab order is `All`, `Following`, `Campus`. The `All` feed
+  (`GET /api/feed/all`, `listAllFeed` in `lib/feed/service.ts`) returns posts
+  from every user, newest first by `(created_at, id)`, with the same cursor
+  pagination, batched author resolution, and no email/phone in responses as the
+  other feeds. It excludes nothing — no follow or university filter — so the
+  viewer's own posts and every other user's posts appear.
 
 Working style
 Explain your plan before large changes.

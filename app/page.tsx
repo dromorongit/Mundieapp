@@ -11,7 +11,7 @@ import FollowButton from "@/components/follow-button";
 import Avatar from "@/components/avatar";
 import { avatarUrl } from "@/lib/media/r2";
 
-type Tab = "following" | "campus";
+type Tab = "all" | "following" | "campus";
 
 interface FeedPost {
   id: string;
@@ -71,7 +71,7 @@ export default function Home() {
   const [tab, setTab] = useState<Tab>(() => {
     if (typeof window === "undefined") return "following";
     const params = new URLSearchParams(window.location.search);
-    return (params.get("tab") as Tab) ?? "following";
+    return (params.get("tab") as Tab) ?? "all";
   });
 
   const [user, setUser] = useState<{ id: string } | null>(null);
@@ -97,7 +97,7 @@ export default function Home() {
   useEffect(() => {
     const onPopstate = () => {
       const params = new URLSearchParams(window.location.search);
-      const next = (params.get("tab") as Tab) ?? "following";
+      const next = (params.get("tab") as Tab) ?? "all";
       if (next !== tab) setTab(next);
     };
     window.addEventListener("popstate", onPopstate);
@@ -483,6 +483,14 @@ export default function Home() {
             )}
           </div>
         ) : null}
+
+        {!error && !loading && posts.length === 0 && tab === "all" ? (
+          <div className="p-6 text-center">
+            <p className="text-sm text-muted-foreground">
+              No posts yet. Be the first to share.
+            </p>
+          </div>
+        ) : null}
       </main>
 
       {/* Bottom bar: tabs + compose, easy to reach on phones. */}
@@ -490,6 +498,7 @@ export default function Home() {
         <div className="flex items-center justify-between">
           <div className="inline-flex rounded-lg border border-border p-1">
             {[
+              { id: "all" as Tab, label: "All" },
               { id: "following" as Tab, label: "Following" },
               { id: "campus" as Tab, label: "Campus" },
             ].map((t) => (

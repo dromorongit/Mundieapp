@@ -258,3 +258,58 @@ export async function listCampusFeed(data: {
     nextCursor: last ? encodeCursor(last) : null,
   };
 }
+
+export async function listAllFeed(data: {
+  viewerId: string;
+  cursor?: string | null;
+  limit?: number;
+}): Promise<{ posts: FeedPost[]; nextCursor: string | null }> {
+  const db = getDb({ posts, media, profiles });
+  if (!db) {
+    throw new FeedError(500, "Database is not available.");
+  }
+
+  const limit = pageLimit(data.limit);
+
+  let last: Cursor | undefined;
+  let where: ReturnType<typeof or> | undefined;
+
+  if (data.cursor) {
+    let cursor: Cursor;
+    try {
+      cursor = decodeCursor(data.cursor);
+    } catch {
+      throw new FeedError(400, "Invalid cursor.");
+    }
+    where = cursorWhere(posts, cursor);
+  }
+
+  const baseQuery = db
+    .select()
+    .from(posts)
+    .orderBy(desc(posts.createdAt), desc(posts.id))
+    .limit(limit + 1);
+
+  const rows = where ? await baseQuery.where(where) : await baseQuery;
+
+  const hasMore = rows.length > limit;
+  const page = rows.slice(0, limit);
+
+  const mediaByPost = await fetchMediaPage(db, page);
+  const byUser = await attachAuthors(db, page);
+
+  if (hasMore) {
+    last = {
+      createdAt: page[page.length - 1]!.createdAt,
+      id: page[page.length - 1]!.id,
+    };
+  }
+
+  return {
+    posts: toPostPage(page, mediaByPost).map((post) => ({
+      ...post,
+      author: byUser.get(post.authorId) ?? null,
+    })),
+    nextCursor: last ? encodeCursor(last) : null,
+  };
+}
