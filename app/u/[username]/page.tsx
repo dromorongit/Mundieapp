@@ -1,7 +1,8 @@
-import Image from "next/image";
-import Link from "next/link";
 import { redirect, notFound } from "next/navigation";
+import Link from "next/link";
 import { getSessionTokenFromRequest, getCurrentUser } from "@/lib/auth/service";
+import LoggedInLayout from "@/components/logged-in-layout";
+import LogoutButton from "@/components/logout-button";
 import { getProfileByUsername } from "@/lib/profiles/service";
 import { getDb } from "@/lib/db";
 import { universities } from "@/lib/universities/schema";
@@ -80,18 +81,8 @@ export default async function ProfilePage({
   }
 
   return (
-    <div className="min-h-screen bg-background text-foreground">
+    <LoggedInLayout showBack>
       <div className="mx-auto max-w-sm px-4 py-6">
-        <Link href="/" className="mb-6 inline-block">
-          <Image
-            src="/brand/mundieapplogo-trimmed.png"
-            alt="Mundie"
-            width={64}
-            height={64}
-            className="h-auto w-auto"
-          />
-        </Link>
-
         <div className="flex flex-col items-center text-center mb-4">
           <Avatar
             src={avatarSrc}
@@ -136,7 +127,8 @@ export default async function ProfilePage({
         </div>
 
         <div className="space-y-3">
-          {currentUserId != null && currentUserId === profile.userId ? (
+        {currentUserId != null && currentUserId === profile.userId ? (
+          <div className="space-y-2">
             <Link
               href="/profile/edit"
               className="w-full flex items-center justify-center gap-2 rounded-lg border border-border bg-background px-4 py-3 text-sm font-medium text-foreground shadow-sm hover:bg-accent transition-colors"
@@ -144,7 +136,9 @@ export default async function ProfilePage({
             >
               Edit profile
             </Link>
-          ) : (
+            <LogoutButton />
+          </div>
+        ) : (
             <FollowButton
               followingId={profile.userId}
               initialFollowing={viewerFollowsProfile}
@@ -196,6 +190,6 @@ export default async function ProfilePage({
           </p>
         )}
       </div>
-    </div>
+    </LoggedInLayout>
   );
 }

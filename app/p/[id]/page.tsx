@@ -1,10 +1,10 @@
 import { redirect, notFound } from "next/navigation";
-import Link from "next/link";
 import { getSessionTokenFromRequest, getCurrentUser } from "@/lib/auth/service";
 import { getPost } from "@/lib/posts/service";
 import { getProfileByUserId } from "@/lib/profiles/service";
 import { avatarUrl } from "@/lib/media/r2";
 import PostCard from "@/components/post-card";
+import LoggedInLayout from "@/components/logged-in-layout";
 
 export default async function PostPage({
   params,
@@ -31,15 +31,8 @@ export default async function PostPage({
   const avatarSrc = author?.avatarKey ? avatarUrl(author.avatarKey) : null;
 
   return (
-    <div className="min-h-screen bg-background text-foreground">
+    <LoggedInLayout showBack>
       <div className="mx-auto mt-10 sm:mt-20 max-w-sm px-4 sm:px-6 lg:px-8">
-        <Link
-          href="/"
-          className="mb-6 inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground transition-colors"
-        >
-          ← Back to home
-        </Link>
-
         <PostCard
           post={post}
           author={
@@ -54,6 +47,6 @@ export default async function PostPage({
           currentUserId={currentUserId}
         />
       </div>
-    </div>
+    </LoggedInLayout>
   );
 }

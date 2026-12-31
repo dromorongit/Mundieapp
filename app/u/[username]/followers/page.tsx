@@ -1,4 +1,3 @@
-import Image from "next/image";
 import Link from "next/link";
 import { redirect, notFound } from "next/navigation";
 import { getSessionTokenFromRequest, getCurrentUser } from "@/lib/auth/service";
@@ -10,6 +9,7 @@ import Avatar from "@/components/avatar";
 import { avatarUrl } from "@/lib/media/r2";
 import { getFollowers, getFollowingStatus } from "@/lib/graph/service";
 import FollowListItem from "@/components/follow-list-item";
+import LoggedInLayout from "@/components/logged-in-layout";
 
 export default async function FollowersPage({
   params,
@@ -73,18 +73,8 @@ export default async function FollowersPage({
   }
 
   return (
-    <div className="min-h-screen bg-background text-foreground">
+    <LoggedInLayout showBack>
       <div className="mx-auto max-w-sm px-4 py-6">
-        <Link href="/" className="mb-6 inline-block">
-          <Image
-            src="/brand/mundieapplogo-trimmed.png"
-            alt="Mundie"
-            width={64}
-            height={64}
-            className="h-auto w-auto"
-          />
-        </Link>
-
         <div className="flex flex-col items-center text-center mb-6">
           <Avatar src={avatarSrc} initials={initials} size={48} />
           <h1 className="text-xl font-semibold tracking-tight">
@@ -139,6 +129,6 @@ export default async function FollowersPage({
           </>
         )}
       </div>
-    </div>
+    </LoggedInLayout>
   );
 }

@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import BrandHeader from "@/components/brand-header";
+import LoggedInLayout from "@/components/logged-in-layout";
 
 export default function OnboardingPage() {
   const [authChecked, setAuthChecked] = useState(false);
@@ -103,9 +103,8 @@ export default function OnboardingPage() {
     "w-full rounded-lg border border-input bg-background px-4 py-3 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-70";
 
   return (
-    <div className="min-h-screen bg-background text-foreground">
+    <LoggedInLayout showBack>
       <div className="mx-auto mt-10 sm:mt-20 max-w-sm px-4 sm:px-6 lg:px-8">
-        <BrandHeader />
         <div className="mt-2 flex flex-col items-center gap-2 mb-6">
           <h1 className="text-2xl font-semibold tracking-tight">
             Complete your profile
@@ -208,6 +207,6 @@ export default function OnboardingPage() {
           </button>
         </form>
       </div>
-    </div>
+    </LoggedInLayout>
   );
 }

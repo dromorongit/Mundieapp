@@ -6,7 +6,7 @@ import Link from "next/link";
 import Image from "next/image";
 import PostCard from "@/components/post-card";
 import PostSkeleton from "@/components/feed/post-skeleton";
-import LogoutButton from "@/components/logout-button";
+import LoggedInLayout from "@/components/logged-in-layout";
 import FollowButton from "@/components/follow-button";
 import Avatar from "@/components/avatar";
 import { avatarUrl } from "@/lib/media/r2";
@@ -223,6 +223,33 @@ export default function Home() {
     router.replace(`?tab=${next}`, { scroll: false });
   }
 
+  const feedTabs = (
+    <div className="border-b border-border">
+      <div className="flex px-3">
+        {[
+          { id: "all" as Tab, label: "All" },
+          { id: "following" as Tab, label: "Following" },
+          { id: "campus" as Tab, label: "Campus" },
+        ].map((t) => (
+          <button
+            key={t.id}
+            type="button"
+            onClick={() => handleTabChange(t.id)}
+            aria-pressed={tab === t.id}
+            className={`flex-1 px-3 py-2 text-xs font-medium transition-colors ${
+              tab === t.id
+                ? "bg-primary text-primary-foreground shadow-sm"
+                : "text-muted-foreground hover:bg-accent"
+            }`}
+            style={{ minHeight: 36 }}
+          >
+            {t.label}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+
   // People at your university (shown when the Following feed is empty).
   const loadPeople = useCallback(async (cursor?: string | null) => {
     setPeopleLoading(true);
@@ -315,10 +342,8 @@ export default function Home() {
   }
 
   return (
-    <div className="min-h-screen bg-background text-foreground flex flex-col">
-      {/* Feed area. */}
-      <main className="flex-1 overflow-y-auto pb-24">
-        {loading && posts.length === 0 && !error ? (
+    <LoggedInLayout showBack={false} headerTabs={feedTabs}>
+      {loading && posts.length === 0 && !error ? (
           <div className="p-4 space-y-4">
             <PostSkeleton count={3} />
           </div>
@@ -491,43 +516,6 @@ export default function Home() {
             </p>
           </div>
         ) : null}
-      </main>
-
-      {/* Bottom bar: tabs + compose, easy to reach on phones. */}
-      <div className="fixed bottom-0 left-0 right-0 border-t border-border bg-background/95 backdrop-blur p-3 z-20">
-        <div className="flex items-center justify-between">
-          <div className="inline-flex rounded-lg border border-border p-1">
-            {[
-              { id: "all" as Tab, label: "All" },
-              { id: "following" as Tab, label: "Following" },
-              { id: "campus" as Tab, label: "Campus" },
-            ].map((t) => (
-              <button
-                key={t.id}
-                type="button"
-                onClick={() => handleTabChange(t.id)}
-                aria-pressed={tab === t.id}
-                className={`rounded-md px-3 py-1.5 text-xs font-medium transition-colors ${
-                  tab === t.id
-                    ? "bg-primary text-primary-foreground shadow-sm"
-                    : "text-muted-foreground hover:bg-accent"
-                }`}
-                style={{ minHeight: 32 }}
-              >
-                {t.label}
-              </button>
-            ))}
-          </div>
-          <Link
-            href="/compose"
-            className="flex items-center justify-center gap-2 rounded-lg bg-primary px-3.5 py-2 text-xs font-medium text-primary-foreground shadow-sm hover:bg-primary/90 transition-colors"
-            style={{ minHeight: 36 }}
-          >
-            New post
-          </Link>
-        </div>
-        <LogoutButton />
-      </div>
-    </div>
+    </LoggedInLayout>
   );
 }
