@@ -11,6 +11,10 @@ vi.mock("next/headers", () => ({
 
 const mockHeaders = vi.mocked(headers);
 
+// Freeze time so rate-limit windows are deterministic and independent of
+// wall-clock time and test order. All requests in a test share one window.
+const FIXED_TIME = new Date("2026-01-01T00:00:00.000Z").getTime();
+
 function mockIp(realIp: string, forwardedFor?: string) {
   mockHeaders.mockResolvedValue(
     new Headers({
@@ -62,10 +66,13 @@ async function callLogin(
 
 describe("auth/rate-limits", () => {
   beforeEach(async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(FIXED_TIME);
     await truncateTables();
   });
 
   afterEach(async () => {
+    vi.useRealTimers();
     await truncateTables();
   });
 
