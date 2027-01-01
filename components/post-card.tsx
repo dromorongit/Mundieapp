@@ -30,16 +30,14 @@ function formatDate(value: Date | string): string {
 function formatRelativeTime(value: Date | string): string {
   const date = new Date(value);
   const now = Date.now();
-  const totalSeconds = Math.floor((date.getTime() - now) / 1000);
-  const abs = Math.abs(totalSeconds);
-  const sign = totalSeconds < 0 ? "-" : "";
-  if (abs < 60) return "0m";
+  const abs = Math.abs(Math.floor((date.getTime() - now) / 1000));
+  if (abs < 60) return "now";
   const minutes = Math.floor(abs / 60);
-  if (minutes < 60) return `${sign}${minutes}m`;
+  if (minutes < 60) return `${minutes}m`;
   const hours = Math.floor(minutes / 60);
-  if (hours < 24) return `${sign}${hours}h`;
+  if (hours < 24) return `${hours}h`;
   const days = Math.floor(hours / 24);
-  if (days < 7) return `${sign}${days}d`;
+  if (days < 7) return `${days}d`;
   return formatDate(date);
 }
 

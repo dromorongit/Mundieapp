@@ -87,7 +87,7 @@ export default async function ProfilePage({
     <LoggedInLayout showBack>
       <div className="mx-auto max-w-sm px-4 py-6">
         <div className="mb-6">
-          <div className="flex flex-col items-center text-center sm:flex-row sm:items-start sm:text-left gap-4">
+          <div className="flex flex-col sm:flex-row items-start gap-4">
             <Link href={`/u/${profile.username}`} className="flex-shrink-0">
               <Avatar
                 src={avatarSrc}
@@ -97,7 +97,7 @@ export default async function ProfilePage({
               />
             </Link>
             <div className="flex-1 min-w-0">
-              <div className="grid grid-cols-3 gap-3 text-center border-b border-border pb-4 mb-4">
+              <div className="flex flex-wrap gap-x-6 gap-y-2 text-left">
                 <div>
                   <p className="text-sm font-semibold">{counts.posts}</p>
                   <p className="text-xs text-muted-foreground">Posts</p>
@@ -117,7 +117,7 @@ export default async function ProfilePage({
                   <p className="text-xs text-muted-foreground">Following</p>
                 </Link>
               </div>
-              <h1 className="text-xl font-semibold tracking-tight">
+              <h1 className="mt-3 text-xl font-semibold tracking-tight">
                 {profile.displayName}
               </h1>
               <p className="mt-1 text-sm text-muted-foreground">
