@@ -128,7 +128,7 @@ export default async function ProfilePage({
               )}
               {universityName && (
                 <p className="mt-2 inline-flex items-center gap-1.5 text-xs text-muted-foreground">
-                  <LuBuilding size="14" stroke="1.5" />
+                  <LuBuilding size="14" stroke="2" />
                   {universityName}
                 </p>
               )}
