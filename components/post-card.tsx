@@ -120,7 +120,7 @@ export default function PostCard({
             className="ml-auto p-2 text-muted-foreground hover:text-destructive transition-colors"
             style={{ minHeight: 44, minWidth: 44 }}
           >
-            <LuTrash2 size="18" stroke="2" />
+            <LuTrash2 size="18" />
           </button>
         )}
       </div>
